@@ -1,0 +1,26 @@
+id: p17
+source: test_site
+external_id: P17
+title: 데이터 분석가 (현장 데이터)
+company: 가람인사이트
+location: 전국
+experience_text: 경력무관
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,600만원
+company_size_text: 사원수 50 명
+deadline: '2027-01-14'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 가람인사이트는 유통 매장 현장 데이터를 수집 · 분석합니다.
+  [담당업무]
+  - 매장 방문 조사 데이터 분석
+  - 지역별 매장 성과 리포트
+  [자격요건]
+  - Excel, SQL 활용 가능자
+  [우대사항]
+  - 운전 가능자
+  [근무조건]
+  - 주 5일
+  - 근무지 전국 (프로젝트별 배치)

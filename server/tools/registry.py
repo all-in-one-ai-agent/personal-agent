@@ -1,0 +1,200 @@
+"""에이전트에 노출하는 도구 (3번 문서 2장, 5번 문서 7장 설명문).
+
+지금은 뼈대다: 모든 도구가 NOT_IMPLEMENTED를 돌려준다. 하나씩 구현하면서 바꾼다.
+docstring이 곧 LLM이 보는 도구 설명이다. 바꾸면 5번 문서 7장도 같이 고친다.
+외부 영향 도구(submit_application · submit_external · create_calendar_event · send_reply)는
+구현할 때 첫 줄에서 server.control.gate.control_gate를 반드시 부른다 (N-03).
+"""
+from __future__ import annotations
+
+from langchain_core.tools import tool
+
+
+def _todo(name: str) -> dict:
+    return {"ok": False, "data": None, "error": {"code": "NOT_IMPLEMENTED", "message": f"{name} 미구현"}}
+
+
+# ---------------------------------------------------------------- 판정
+@tool
+def get_posting(posting_id: str) -> dict:
+    """공고 원문(제목 · 상세 요약 · 본문)을 읽는다.
+    판정 · 이력서 선택 · 서술형 작성 전에 한 번 부른다. 같은 작업에서 두 번 부르지 않는다."""
+    return _todo("get_posting")
+
+
+@tool
+def get_criteria() -> dict:
+    """사용자의 현재 지원 조건을 읽는다."""
+    return _todo("get_criteria")
+
+
+@tool
+def record_judgment(posting_id: str, items: list[dict]) -> dict:
+    """조건별 판정을 저장한다. items: [{criterion, result(met|violated|unknown), reason, evidence_quote}].
+    근거 문장은 원문 그대로. 전체 판정은 넣지 않는다(코드가 계산)."""
+    return _todo("record_judgment")
+
+
+# ---------------------------------------------------------------- 서류 · 지원
+@tool
+def list_documents() -> dict:
+    """사용자 서류 파일명과 직무 태그. 이력서를 고르기 전에 부른다."""
+    return _todo("list_documents")
+
+
+@tool
+def read_document(file: str, section: str | None = None) -> dict:
+    """서류 본문의 일부를 읽는다. 서술형에 필요한 부분(경력 · 프로젝트)만 요청한다. 전체를 읽지 않는다."""
+    return _todo("read_document")
+
+
+@tool
+def get_answer_table() -> dict:
+    """자주 나오는 질문(입사 가능 시기, 희망 연봉 등)의 사용자 답. 서술형 전에 먼저 확인한다."""
+    return _todo("get_answer_table")
+
+
+@tool
+def choose_resume(posting_id: str, file: str, reason: str) -> dict:
+    """이 공고에 쓸 이력서와 이유 한 문장을 저장한다. 맞는 것이 없으면 부르지 말고 승인 요청을 올린다."""
+    return _todo("choose_resume")
+
+
+@tool
+def get_form_snapshot(posting_id: str) -> dict:
+    """사람인 지원서의 칸 목록(채움 · 빈 서술형 · 처음 보는 칸 · 첨부)."""
+    return _todo("get_form_snapshot")
+
+
+@tool
+def draft_answers(posting_id: str, answers: list[dict]) -> dict:
+    """서술형 답을 문장별 근거와 함께 저장하고 검사 결과를 받는다. answers: [{field, text, sources[]}].
+    근거 없는 문장이 나오면 고쳐서 한 번만 다시 부른다."""
+    return _todo("draft_answers")
+
+
+@tool
+def request_approval(kind: str, ref_id: str, summary: str) -> dict:
+    """사용자 결정이 필요할 때 요청을 올린다. summary는 사용자가 바로 판단할 수 있게 한 문장. 올린 뒤 그 건의 처리는 멈춘다."""
+    return _todo("request_approval")
+
+
+@tool
+def submit_application(posting_id: str) -> dict:
+    """사람인 지원서를 제출한다. 모든 칸이 채워지고 서술형 검사를 통과한 뒤 마지막에 한 번. '승인 대기'가 오면 그대로 보고한다."""
+    return _todo("submit_application")
+
+
+# ---------------------------------------------------------------- 외부 지원 브라우저
+@tool
+def page_snapshot() -> dict:
+    """현재 화면의 글과 입력 요소(ref). 움직인 뒤에는 항상 다시 부른다."""
+    return _todo("page_snapshot")
+
+
+@tool
+def browser_click(ref: str) -> dict:
+    """링크 · 이동 버튼을 누른다. 최종 제출 버튼은 거부된다(SUBMIT_REQUIRES_GATE). 그때는 submit_external을 쓴다."""
+    return _todo("browser_click")
+
+
+@tool
+def list_profile_keys() -> dict:
+    """채울 수 있는 개인 정보 항목 이름 목록(값 없음). 목록에 없는 항목을 묻는 칸이면 멈춘다."""
+    return _todo("list_profile_keys")
+
+
+@tool
+def browser_type(ref: str, value_key: str | None = None, answer_id: str | None = None) -> dict:
+    """칸에 입력한다. value_key(항목 이름) 또는 answer_id(검사 통과한 답)만 받는다. 직접 문장을 넣을 수 없다."""
+    return _todo("browser_type")
+
+
+@tool
+def browser_select(ref: str, option: str) -> dict:
+    """드롭다운 · 라디오를 고른다. 프로필 · 답변표에 근거가 있는 값만."""
+    return _todo("browser_select")
+
+
+@tool
+def browser_check(ref: str) -> dict:
+    """필수 동의 체크박스를 체크한다. 선택 동의 · 전체 동의는 거부된다(OPTIONAL_CONSENT)."""
+    return _todo("browser_check")
+
+
+@tool
+def browser_upload(ref: str, file: str) -> dict:
+    """서류 폴더의 파일을 첨부한다. 이력서는 choose_resume로 고른 것."""
+    return _todo("browser_upload")
+
+
+@tool
+def submit_external(posting_id: str, ref: str) -> dict:
+    """외부 지원서의 최종 제출 버튼을 누른다. 필수 칸을 모두 채운 뒤 마지막에. '승인 대기'가 오면 그대로 보고한다."""
+    return _todo("submit_external")
+
+
+# ---------------------------------------------------------------- 메일 · 일정
+@tool
+def get_email(message_id: str) -> dict:
+    """메일 제목 · 보낸 사람 · 본문을 읽는다."""
+    return _todo("get_email")
+
+
+@tool
+def find_application(company: str, title: str | None = None) -> dict:
+    """회사명 · 직무로 지원 기록 후보를 찾는다."""
+    return _todo("find_application")
+
+
+@tool
+def classify_email(message_id: str, category: str, summary: str, application_id: str | None = None,
+                   final_offer: bool = False) -> dict:
+    """분류 · 연결 지원 · 요약 · 최종 합격 여부를 저장한다. 메일당 한 번."""
+    return _todo("classify_email")
+
+
+@tool
+def save_interview(email_id: str, fields: dict, evidence: str) -> dict:
+    """면접 정보와 근거 문장을 저장한다. 확실하지 않은 값은 비워 둔다."""
+    return _todo("save_interview")
+
+
+@tool
+def calendar_find_conflicts(start: str, end: str) -> dict:
+    """그 시간의 기존 일정을 확인한다. 등록 전에 반드시."""
+    return _todo("calendar_find_conflicts")
+
+
+@tool
+def create_calendar_event(interview_id: str) -> dict:
+    """면접을 캘린더에 등록한다. 겹치면 승인 대기로 간다."""
+    return _todo("create_calendar_event")
+
+
+@tool
+def write_prep_doc(application_id: str, content: str) -> dict:
+    """면접 준비 문서를 로컬 파일로 저장한다."""
+    return _todo("write_prep_doc")
+
+
+@tool
+def send_reply(email_id: str, draft: str) -> dict:
+    """회신 초안을 승인 대기열에 올린다. 승인 없이 발송되지 않는다."""
+    return _todo("send_reply")
+
+
+TOOLSETS = {
+    "main": [get_posting, get_criteria, request_approval],
+    "judge": [get_posting, get_criteria, record_judgment],
+    "apply": [get_posting, list_documents, read_document, get_answer_table, choose_resume,
+              get_form_snapshot, draft_answers, submit_application, request_approval],
+    "external_apply": [get_posting, list_documents, read_document, get_answer_table, choose_resume,
+                       draft_answers, page_snapshot, browser_click, list_profile_keys, browser_type,
+                       browser_select, browser_check, browser_upload, submit_external, request_approval],
+    "mail": [get_email, find_application, classify_email, save_interview, calendar_find_conflicts,
+             create_calendar_event, send_reply, request_approval],
+    "interview_prep": [get_posting, read_document, write_prep_doc],
+}
+BROWSER_TOOLS = ["page_snapshot", "browser_click", "browser_type", "browser_select", "browser_check",
+                 "browser_upload", "submit_external"]

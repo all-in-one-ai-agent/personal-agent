@@ -1,0 +1,27 @@
+id: p03
+source: test_site
+external_id: P03
+title: 데이터 엔지니어 (파이프라인)
+company: 새벽커머스
+location: 서울 마포구
+experience_text: 경력 2년↑
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,600~4,500만원
+company_size_text: 사원수 60 명
+deadline: '2027-01-03'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 새벽커머스는 신선식품 새벽 배송 쇼핑몰을 운영합니다.
+  [담당업무]
+  - 데이터 수집 파이프라인 설계 · 구축 · 운영
+  - 데이터 웨어하우스 관리
+  [자격요건]
+  - Airflow, Spark 등 데이터 처리 도구 경험
+  - Python 개발 경력 2년 이상
+  [우대사항]
+  - 클라우드(AWS, GCP) 경험
+  [근무조건]
+  - 주 5일
+  - 서울 마포구 근무

@@ -1,0 +1,26 @@
+id: p07
+source: test_site
+external_id: P07
+title: 데이터 분석가 (계약직)
+company: 이음헬스케어
+location: 서울 송파구
+experience_text: 경력 1년↑
+education_text: 대졸 이상
+employment_type: 계약직 (12개월)
+salary_text: 3,300만원
+company_size_text: 사원수 70 명
+deadline: '2026-12-26'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 이음헬스케어는 병원용 진료 데이터 솔루션을 만듭니다.
+  [담당업무]
+  - 병원 고객사 이용 데이터 분석
+  [자격요건]
+  - SQL 활용 가능자
+  [우대사항]
+  - 헬스케어 도메인 경험
+  [근무조건]
+  - 주 5일
+  - 서울 송파구 근무
+  - 계약 기간 12개월 (연장 가능)

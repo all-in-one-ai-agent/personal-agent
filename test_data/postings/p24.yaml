@@ -1,0 +1,27 @@
+id: p24
+source: test_site
+external_id: P24
+title: 데이터 분석 컨설턴트
+company: 라온데이터
+location: 서울 중구
+experience_text: 경력 2년↑
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 4,000만원
+company_size_text: 사원수 35 명
+deadline: '2027-01-20'
+apply_method: homepage
+detail_text: |-
+  [회사 소개]
+  - 라온데이터는 기업 고객의 데이터 분석 프로젝트를 수행합니다.
+  [담당업무]
+  - 고객사 데이터 분석 과제 수행 및 결과 보고
+  - 분석 결과 기반 개선안 제안
+  [자격요건]
+  - 관련 경력 2년 이상
+  - SQL, Python 활용 가능자
+  [우대사항]
+  - 컨설팅 경험
+  [근무조건]
+  - 주 5일
+  - 서울 중구 본사 (고객사 방문 있음)

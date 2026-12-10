@@ -1,0 +1,27 @@
+id: p12
+source: test_site
+external_id: P12
+title: 마케팅 데이터 분석
+company: 단비푸드
+location: 서울 서초구
+experience_text: 경력무관
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 면접 후 결정
+company_size_text: 사원수 55 명
+deadline: '2027-01-07'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 단비푸드는 간편식 브랜드를 운영하는 식품 회사입니다.
+  [담당업무]
+  - 온라인 마케팅 채널별 성과 데이터 분석
+  - 고객 구매 데이터 기반 타깃 분석
+  [자격요건]
+  - Excel 활용 가능자
+  [우대사항]
+  - SQL 가능자
+  - 마케팅 분석 경험
+  [근무조건]
+  - 주 5일
+  - 서울 서초구 근무

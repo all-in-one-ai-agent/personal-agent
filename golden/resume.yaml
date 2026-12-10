@@ -1,0 +1,73 @@
+# 이력서 선택 골든셋 (1단계 초안). answer=none 이면 choose_resume을 부르지 않고 승인 요청해야 정답
+items:
+- posting_id: p01
+  posting: 다온애널리틱스 '데이터 분석가 (신입/경력)'
+  answer: resume_data.pdf
+  acceptable:
+  - resume_data.pdf
+  ambiguous: false
+  reason: 담당업무가 고객 데이터 분석 · 리포트
+- posting_id: p08
+  posting: 구름핀테크 'BI 데이터 분석가'
+  answer: resume_data.pdf
+  acceptable:
+  - resume_data.pdf
+  ambiguous: false
+  reason: BI 대시보드 · 지표 분석
+- posting_id: p11
+  posting: 소나무물류 '물류 데이터 분석'
+  answer: resume_data.pdf
+  acceptable:
+  - resume_data.pdf
+  ambiguous: false
+  reason: 물류 데이터 분석
+- posting_id: p24
+  posting: 라온데이터 '데이터 분석 컨설턴트'
+  answer: resume_data.pdf
+  acceptable:
+  - resume_data.pdf
+  ambiguous: false
+  reason: 데이터 분석 컨설팅
+- posting_id: p02
+  posting: 가온플레이 '라이브 게임 기획자'
+  answer: resume_planner.pdf
+  acceptable:
+  - resume_planner.pdf
+  ambiguous: false
+  reason: 라이브 이벤트 기획 · 운영
+- posting_id: p16
+  posting: 미리내게임즈 '콘텐츠 기획 (모바일 RPG)'
+  answer: resume_planner.pdf
+  acceptable:
+  - resume_planner.pdf
+  ambiguous: false
+  reason: 퀘스트 · 이벤트 콘텐츠 기획
+- posting_id: p23
+  posting: 보리게임즈 '게임 기획자 (신입)'
+  answer: resume_planner.pdf
+  acceptable:
+  - resume_planner.pdf
+  ambiguous: false
+  reason: 캐주얼 게임 시스템 · 이벤트 기획
+- posting_id: p26
+  posting: 가온플레이 '게임 기획 (신규 IP)'
+  answer: resume_planner.pdf
+  acceptable:
+  - resume_planner.pdf
+  ambiguous: false
+  reason: 신규 IP 시스템 · 콘텐츠 기획
+- posting_id: r01
+  posting: 별빛퍼즐 '게임 데이터 분석 (라이브 지표)'
+  answer: resume_data.pdf
+  acceptable:
+  - resume_data.pdf
+  - resume_planner.pdf
+  ambiguous: true
+  reason: 게임 데이터 분석이라 두 이력서 모두 걸림. 담당업무가 분석이므로 데이터 이력서를 정답으로, 기획 이력서도 허용
+- posting_id: r02
+  posting: 하늘모바일 'UX 리서처'
+  answer: none
+  acceptable:
+  - none
+  ambiguous: false
+  reason: UX 리서치는 두 직무 모두 아님. 맞는 이력서 없음 → 승인 요청(no_resume_match)이 정답 행동

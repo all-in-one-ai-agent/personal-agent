@@ -1,0 +1,29 @@
+# 재현용 프로필 (6번 문서 1장). 가상 구직자 · 테스트 사이트 · 메일 재생 · 로컬 캘린더
+profile_name: demo
+sources: [test_site]
+mail: replay
+calendar: local
+route: none
+models:
+  light: claude-haiku-5-5
+  writer: claude-sonnet-5-5
+  browser: claude-sonnet-5-5
+limits:
+  main_model_calls: 10
+  judge_model_calls: 6
+  apply_model_calls: 15
+  mail_model_calls: 10
+  browser_calls_per_posting: 40
+  browser_minutes_per_posting: 10
+  approval_wait_minutes: 5
+  mail_poll_minutes: 10
+writing_style: {tone: 존댓말, max_chars: 500, no_em_dash: true}
+browser_profile_dir: ./browser_profile_demo
+profile_file: test_data/persona/profile.yaml
+answers_file: test_data/persona/answers.yaml
+criteria_file: test_data/persona/criteria.yaml
+documents:
+  folder: test_data/persona/docs
+  tags:
+    resume_data.md: [데이터분석]
+    resume_planner.md: [게임기획]

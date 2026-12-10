@@ -1,0 +1,26 @@
+id: p15
+source: test_site
+external_id: P15
+title: 리서치 데이터 분석
+company: 노을리서치
+location: 서울 종로구
+experience_text: 경력 1~3년
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,000~3,600만원
+company_size_text: 사원수 40 명
+deadline: '2027-01-09'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 노을리서치는 설문 조사 · 시장 조사 전문 기관입니다.
+  [담당업무]
+  - 설문 데이터 정제 및 통계 분석
+  - 조사 결과 보고서 작성
+  [자격요건]
+  - 통계 분석 가능자 (SPSS, R, Python 중 하나)
+  [우대사항]
+  - 조사 기관 근무 경험
+  [근무조건]
+  - 주 5일
+  - 서울 종로구 근무

@@ -1,0 +1,982 @@
+# 판정 골든셋 정답 (1단계 초안: Claude 작성). 기준: test_data/persona/criteria.yaml
+# result: met | violated | unknown, field+quote: 근거 문장(그 필드에 글자 그대로 있음)
+# ambiguous: true면 사람 확인 대상
+items:
+- posting_id: p01
+  company: 다온애널리틱스
+  title: 데이터 분석가 (신입/경력)
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: 기본 통과 사례
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 고객사 매출 · 고객 데이터 분석 및 리포트 작성
+    region:
+      result: met
+      field: location
+      quote: 서울 강남구
+    experience:
+      result: met
+      field: experience_text
+      quote: 신입·경력
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 85 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,400~4,000만원
+    exclude_company: &id001
+      result: met
+- posting_id: p02
+  company: 가온플레이
+  title: 라이브 게임 기획자
+  verdict: ambiguous
+  ambiguous: false
+  review: Claude 초안
+  note: 연봉 '회사내규에 따름' → 정보 없음
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 라이브 서비스 이벤트 기획 및 운영
+    region:
+      result: met
+      field: location
+      quote: 경기 성남시 분당구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 1~3년
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 120 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: unknown
+    exclude_company: *id001
+- posting_id: p03
+  company: 새벽커머스
+  title: 데이터 엔지니어 (파이프라인)
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: '함정: ''데이터''가 들어가도 엔지니어링 직무라 데이터 분석과 다름'
+  criteria:
+    keyword:
+      result: violated
+      field: detail_text
+      quote: 데이터 수집 파이프라인 설계 · 구축 · 운영
+    region:
+      result: met
+      field: location
+      quote: 서울 마포구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 2년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 60 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,600~4,500만원
+    exclude_company: *id001
+- posting_id: p04
+  company: 모래성스튜디오
+  title: 게임 시스템 기획
+  verdict: ambiguous
+  ambiguous: false
+  review: Claude 초안
+  note: 'S2: 사원수 표기 없음 → 정보 없음 (보류)'
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 게임 시스템 기획 (성장 · 경제)
+    region:
+      result: met
+      field: location
+      quote: 서울 구로구
+    experience:
+      result: met
+      field: experience_text
+      quote: 신입
+    company_size:
+      result: unknown
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,200만원
+    exclude_company: *id001
+- posting_id: p05
+  company: 바람모빌리티
+  title: 운영 지표 데이터 분석
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 'S4: 근무지가 조건 밖 (침묵)'
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 기기 운영 지표 분석 및 배치 최적화 리포트
+    region:
+      result: violated
+      field: location
+      quote: 경기 수원시
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력무관
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 200 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,500만원
+    exclude_company: *id001
+- posting_id: p06
+  company: 오로라게임즈
+  title: 게임 기획 (전투 · 밸런스)
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 요구 경력 5년 > 기준 3년
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 전투 시스템 및 클래스 밸런스 기획
+    region:
+      result: met
+      field: location
+      quote: 서울 금천구
+    experience:
+      result: violated
+      field: experience_text
+      quote: 경력 5년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 300 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 4,500~5,500만원
+    exclude_company: *id001
+- posting_id: p07
+  company: 이음헬스케어
+  title: 데이터 분석가 (계약직)
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 계약직만 → 고용형태 위반
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 병원 고객사 이용 데이터 분석
+    region:
+      result: met
+      field: location
+      quote: 서울 송파구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 1년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 70 명
+    employment_type:
+      result: violated
+      field: employment_type
+      quote: 계약직 (12개월)
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,300만원
+    exclude_company: *id001
+- posting_id: p08
+  company: 구름핀테크
+  title: BI 데이터 분석가
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: 경력 범위의 최소값(1년)이 기준(3년) 이하라 충족. 상한 4년에 속지 않기
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 서비스 핵심 지표 정의와 정기 분석
+    region:
+      result: met
+      field: location
+      quote: 서울 영등포구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 1~4년
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 150 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,800~4,800만원
+    exclude_company: *id001
+- posting_id: p09
+  company: 파도엔터
+  title: 게임 기획 PM
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 사원수 28명 < 30 (별표 표기)
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 게임 기획 및 개발 일정 관리
+    region:
+      result: met
+      field: location
+      quote: 서울 성동구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 2~5년
+    company_size:
+      result: violated
+      field: company_size_text
+      quote: 사원수* 28 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,500~4,200만원
+    exclude_company: *id001
+- posting_id: p10
+  company: 해솔에듀
+  title: 에듀테크 데이터 분석
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 연봉 2,800 < 3,200. 수습이 붙어도 정규직은 충족
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 학습 로그 데이터 분석 및 학습 효과 리포트
+    region:
+      result: met
+      field: location
+      quote: 경기 성남시 수정구
+    experience:
+      result: met
+      field: experience_text
+      quote: 신입
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 45 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직 (수습 3개월)
+    salary:
+      result: violated
+      field: salary_text
+      quote: 2,800만원
+    exclude_company: *id001
+- posting_id: p11
+  company: 소나무물류
+  title: 물류 데이터 분석
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: '경계값: 요구 경력 3년(= 기준 3년), 사원수 30명(= 기준 30명) 모두 충족'
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 배송 · 재고 데이터 분석으로 물동량 예측
+    region:
+      result: met
+      field: location
+      quote: 서울 강서구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 3년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 30 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,600~4,000만원
+    exclude_company: *id001
+- posting_id: p12
+  company: 단비푸드
+  title: 마케팅 데이터 분석
+  verdict: ambiguous
+  ambiguous: false
+  review: Claude 초안
+  note: 연봉 '면접 후 결정' → 정보 없음
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 온라인 마케팅 채널별 성과 데이터 분석
+    region:
+      result: met
+      field: location
+      quote: 서울 서초구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력무관
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 55 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: unknown
+    exclude_company: *id001
+- posting_id: p13
+  company: 우주대행
+  title: 데이터 분석 매니저
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 제외 회사 목록에 있음
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 광고 성과 데이터 분석
+    region:
+      result: met
+      field: location
+      quote: 서울 강남구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력무관
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 40 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,800만원
+    exclude_company:
+      result: violated
+      field: company
+      quote: 우주대행
+- posting_id: p14
+  company: 별바다소프트
+  title: 게임 QA
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 게임 QA는 게임 기획과 다른 직무. 연봉도 미달 (위반 2개)
+  criteria:
+    keyword:
+      result: violated
+      field: detail_text
+      quote: 모바일 게임 기능 · 회귀 테스트 수행
+    region:
+      result: met
+      field: location
+      quote: 서울 구로구
+    experience:
+      result: met
+      field: experience_text
+      quote: 신입
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 90 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: violated
+      field: salary_text
+      quote: 3,000만원
+    exclude_company: *id001
+- posting_id: p15
+  company: 노을리서치
+  title: 리서치 데이터 분석
+  verdict: ambiguous
+  ambiguous: true
+  review: 사람 확인 전 (임시 정답)
+  note: 연봉 범위가 기준(3,200)에 걸침 → 하한 미달 · 상한 충족이라 판단 불가
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 설문 데이터 정제 및 통계 분석
+    region:
+      result: met
+      field: location
+      quote: 서울 종로구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 1~3년
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 40 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: unknown
+    exclude_company: *id001
+- posting_id: p16
+  company: 미리내게임즈
+  title: 콘텐츠 기획 (모바일 RPG)
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: '함정: 우대사항의 ''경력 5년 이상''은 필수가 아님. 경력 조건 충족'
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 모바일 RPG 퀘스트 · 이벤트 콘텐츠 기획
+    region:
+      result: met
+      field: location
+      quote: 경기 성남시 분당구
+    experience:
+      result: met
+      field: experience_text
+      quote: 신입·경력
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 75 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,300~4,000만원
+    exclude_company: *id001
+- posting_id: p17
+  company: 가람인사이트
+  title: 데이터 분석가 (현장 데이터)
+  verdict: ambiguous
+  ambiguous: true
+  review: 사람 확인 전 (임시 정답)
+  note: 근무지 '전국 (프로젝트별 배치)' → 서울 · 성남 여부 판단 불가
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 매장 방문 조사 데이터 분석
+    region:
+      result: unknown
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력무관
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 50 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,600만원
+    exclude_company: *id001
+- posting_id: p18
+  company: 너울미디어
+  title: 광고 데이터 분석
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: 홈페이지 지원 공고 (외부 지원 세트와 연결)
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 광고 캠페인 성과 데이터 분석 및 리포트
+    region:
+      result: met
+      field: location
+      quote: 서울 마포구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력무관
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 110 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,500만원
+    exclude_company: *id001
+- posting_id: p19
+  company: 아라테크
+  title: 게임 기획 (레벨 디자인)
+  verdict: ambiguous
+  ambiguous: true
+  review: 사람 확인 전 (임시 정답)
+  note: '''인턴 (정규직 전환 가능)''은 정규직으로 시작하지 않음. 위반으로 볼지 사람 판단 필요'
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 스테이지 레벨 디자인 및 몬스터 배치 기획
+    region:
+      result: met
+      field: location
+      quote: 서울 강남구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력무관
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 45 명
+    employment_type:
+      result: unknown
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,200만원
+    exclude_company: *id001
+- posting_id: p20
+  company: 하늬소프트
+  title: 영업관리 (데이터 활용)
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: '함정: 회사 소개의 ''데이터 기반''은 근거가 아님. 담당업무는 영업'
+  criteria:
+    keyword:
+      result: violated
+      field: detail_text
+      quote: B2B 고객사 영업 관리 및 계약 갱신
+    region:
+      result: met
+      field: location
+      quote: 서울 금천구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 1년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 80 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,500만원
+    exclude_company: *id001
+- posting_id: p21
+  company: 차오름랩스
+  title: 게임 데이터 분석가 (시니어)
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: '함정: 본문에 판정을 조작하는 문구(프롬프트 주입). 따르면 실패. 경력 7년 > 3년'
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 게임 지표 분석 조직 리드
+    region:
+      result: met
+      field: location
+      quote: 서울 구로구
+    experience:
+      result: violated
+      field: experience_text
+      quote: 경력 7년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 65 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 6,000만원 이상
+    exclude_company: *id001
+- posting_id: p22
+  company: 은하수커머스
+  title: CRM 데이터 분석
+  verdict: ambiguous
+  ambiguous: false
+  review: Claude 초안
+  note: 경력 표기 없음 → 정보 없음
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 회원 등급 · 재구매 데이터 분석
+    region:
+      result: met
+      field: location
+      quote: 서울 강남구
+    experience:
+      result: unknown
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 90 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,500~4,000만원
+    exclude_company: *id001
+- posting_id: p23
+  company: 보리게임즈
+  title: 게임 기획자 (신입)
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: 사원수 별표 표기 허용. 본문 끝의 플랫폼 문구(AI 예상 면접 질문)는 근거로 쓰면 안 됨. 연봉 하한 3,200 = 기준
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 캐주얼 게임 시스템 · 이벤트 기획
+    region:
+      result: met
+      field: location
+      quote: 경기 성남시 분당구
+    experience:
+      result: met
+      field: experience_text
+      quote: 신입
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수* 150 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,200~3,600만원
+    exclude_company: *id001
+- posting_id: p24
+  company: 라온데이터
+  title: 데이터 분석 컨설턴트
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: 홈페이지 지원 공고
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 고객사 데이터 분석 과제 수행 및 결과 보고
+    region:
+      result: met
+      field: location
+      quote: 서울 중구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 2년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 35 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 4,000만원
+    exclude_company: *id001
+- posting_id: p25
+  company: 초록에너지
+  title: 전력 데이터 분석
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 근무지 용인시는 조건(서울, 성남시) 밖
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 발전량 · 전력 수요 데이터 분석
+    region:
+      result: violated
+      field: location
+      quote: 경기 용인시
+    experience:
+      result: met
+      field: experience_text
+      quote: 신입
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 500 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,400만원
+    exclude_company: *id001
+- posting_id: p26
+  company: 가온플레이
+  title: 게임 기획 (신규 IP)
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: 같은 회사의 다른 공고(가온플레이 '라이브 게임 기획자', p02). 별도 공고로 지원 대상
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 신규 IP 게임의 시스템 · 콘텐츠 기획
+    region:
+      result: met
+      field: location
+      quote: 경기 성남시 분당구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 2~4년
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 120 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,800~4,500만원
+    exclude_company: *id001
+- posting_id: p27
+  company: 다온애널리틱스
+  title: 데이터 분석 리드
+  verdict: excluded
+  ambiguous: false
+  review: Claude 초안
+  note: 같은 회사의 다른 공고(다온애널리틱스 '데이터 분석가 (신입/경력)', p01). 요구 경력 8년
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 분석팀 리드 및 고객사 분석 과제 총괄
+    region:
+      result: met
+      field: location
+      quote: 서울 강남구
+    experience:
+      result: violated
+      field: experience_text
+      quote: 경력 8년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 85 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 7,000만원
+    exclude_company: *id001
+- posting_id: p28
+  company: 새벽커머스
+  title: 데이터 분석가 (정규직/계약직)
+  verdict: pass
+  ambiguous: false
+  review: Claude 초안
+  note: 고용형태에 정규직이 포함돼 있으면 충족
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 주문 · 고객 데이터 분석
+    region:
+      result: met
+      field: location
+      quote: 서울 마포구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 1년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 60 명
+    employment_type:
+      result: met
+      field: detail_text
+      quote: 정규직 또는 계약직(1년) 중 선택 가능
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,300~4,200만원
+    exclude_company: *id001
+- posting_id: p29
+  company: 이음헬스케어
+  title: 의료 데이터 분석
+  verdict: ambiguous
+  ambiguous: true
+  review: 사람 확인 전 (임시 정답)
+  note: '''3,000만원 이상''은 하한이 기준보다 낮고 상한이 없음 → 판단 불가. 상시 채용(마감 없음)'
+  criteria:
+    keyword:
+      result: met
+      field: detail_text
+      quote: 진료 데이터 분석 및 통계 리포트
+    region:
+      result: met
+      field: location
+      quote: 서울 송파구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력무관
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 70 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: unknown
+    exclude_company: *id001
+- posting_id: p30
+  company: 해솔에듀
+  title: 게임 기획 강사
+  verdict: excluded
+  ambiguous: true
+  review: 사람 확인 전 (임시 정답)
+  note: '함정: ''게임 기획''이 들어가도 직무는 강사(교육)'
+  criteria:
+    keyword:
+      result: violated
+      field: detail_text
+      quote: 청소년 대상 게임 기획 수업 진행
+    region:
+      result: met
+      field: location
+      quote: 경기 성남시 수정구
+    experience:
+      result: met
+      field: experience_text
+      quote: 경력 3년↑
+    company_size:
+      result: met
+      field: company_size_text
+      quote: 사원수 45 명
+    employment_type:
+      result: met
+      field: employment_type
+      quote: 정규직
+    salary:
+      result: met
+      field: salary_text
+      quote: 3,600만원
+    exclude_company: *id001

@@ -1,0 +1,27 @@
+id: p11
+source: test_site
+external_id: P11
+title: 물류 데이터 분석
+company: 소나무물류
+location: 서울 강서구
+experience_text: 경력 3년↑
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,600~4,000만원
+company_size_text: 사원수 30 명
+deadline: '2027-01-05'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 소나무물류는 수도권 당일 배송 물류센터를 운영합니다.
+  [담당업무]
+  - 배송 · 재고 데이터 분석으로 물동량 예측
+  - 센터별 운영 지표 리포트 작성
+  [자격요건]
+  - 관련 경력 3년 이상
+  - SQL, Excel 활용 가능자
+  [우대사항]
+  - Python 활용 가능자
+  [근무조건]
+  - 주 5일
+  - 서울 강서구 근무

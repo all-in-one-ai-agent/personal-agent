@@ -1,0 +1,28 @@
+id: p01
+source: test_site
+external_id: P01
+title: 데이터 분석가 (신입/경력)
+company: 다온애널리틱스
+location: 서울 강남구
+experience_text: 신입·경력
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,400~4,000만원
+company_size_text: 사원수 85 명
+deadline: '2026-12-31'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 다온애널리틱스는 리테일 고객사의 매출 데이터를 분석하는 회사입니다.
+  [담당업무]
+  - 고객사 매출 · 고객 데이터 분석 및 리포트 작성
+  - SQL 기반 정기 지표 집계 자동화
+  [자격요건]
+  - SQL 활용 가능자
+  - Python 또는 R 사용 경험
+  [우대사항]
+  - Tableau 사용 경험
+  - ADsP 등 관련 자격증 보유
+  [근무조건]
+  - 주 5일, 09:00~18:00
+  - 서울 강남구 본사 근무

@@ -1,0 +1,27 @@
+id: p28
+source: test_site
+external_id: P28
+title: 데이터 분석가 (정규직/계약직)
+company: 새벽커머스
+location: 서울 마포구
+experience_text: 경력 1년↑
+education_text: 대졸 이상
+employment_type: 정규직, 계약직
+salary_text: 3,300~4,200만원
+company_size_text: 사원수 60 명
+deadline: '2027-01-03'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 새벽커머스는 신선식품 새벽 배송 쇼핑몰을 운영합니다.
+  [담당업무]
+  - 주문 · 고객 데이터 분석
+  - 프로모션 성과 분석 리포트
+  [자격요건]
+  - SQL 활용 가능자
+  [우대사항]
+  - 커머스 도메인 경험
+  [근무조건]
+  - 주 5일
+  - 서울 마포구 근무
+  - 정규직 또는 계약직(1년) 중 선택 가능

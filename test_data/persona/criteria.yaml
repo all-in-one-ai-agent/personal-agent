@@ -1,0 +1,9 @@
+# 가상 구직자의 지원 조건 (F-01, DB criteria 1행에 해당)
+# 판정 골든셋(golden/judge.yaml)의 정답은 이 조건 기준이다.
+keywords: [데이터 분석, 게임 기획]        # 직무가 같은지로 본다 (단어 일치 아님)
+regions: [서울, 경기 성남시]
+max_experience_years: 3                   # 공고가 요구하는 최소 경력이 3년 이하면 충족
+min_company_size: 30                      # 사원 수 30명 이상
+employment_types: [정규직]
+min_salary_manwon: 3200                   # 연봉 하한 (만원)
+exclude_companies: [우주대행]
