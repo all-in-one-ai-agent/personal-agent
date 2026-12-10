@@ -1,0 +1,28 @@
+id: r01
+source: test_site
+external_id: R01
+title: 게임 데이터 분석 (라이브 지표)
+company: 별빛퍼즐
+location: 서울 구로구
+experience_text: 경력 1~3년
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,600~4,200만원
+company_size_text: 사원수 95 명
+deadline: '2027-01-09'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 별빛퍼즐은 캐주얼 퍼즐 게임을 서비스합니다.
+  [담당업무]
+  - 라이브 게임 지표(리텐션 · 결제 · 이벤트 참여) 분석
+  - 기획팀에 분석 결과 공유 및 개선 제안
+  [자격요건]
+  - SQL 활용 가능자
+  - 게임 업계 또는 게임 데이터 경험
+  [우대사항]
+  - 게임 기획 경험
+  - Python 활용 가능자
+  [근무조건]
+  - 주 5일
+  - 서울 구로구 근무

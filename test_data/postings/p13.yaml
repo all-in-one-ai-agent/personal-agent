@@ -1,0 +1,25 @@
+id: p13
+source: test_site
+external_id: P13
+title: 데이터 분석 매니저
+company: 우주대행
+location: 서울 강남구
+experience_text: 경력무관
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,800만원
+company_size_text: 사원수 40 명
+deadline: '2027-01-10'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 우주대행은 온라인 광고 대행사입니다.
+  [담당업무]
+  - 광고 성과 데이터 분석
+  [자격요건]
+  - Excel 활용 가능자
+  [우대사항]
+  - SQL 가능자
+  [근무조건]
+  - 주 5일
+  - 서울 강남구 근무

@@ -1,0 +1,82 @@
+"""config.yaml + .env 읽기 · 검증 (7번 문서 4장)."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import yaml
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Models(BaseModel):
+    light: str = "claude-haiku-5-5"
+    writer: str = "claude-sonnet-5-5"
+    browser: str = "claude-sonnet-5-5"
+
+
+class Limits(BaseModel):
+    main_model_calls: int = 10
+    judge_model_calls: int = 6
+    apply_model_calls: int = 15
+    mail_model_calls: int = 10
+    browser_calls_per_posting: int = 40
+    browser_minutes_per_posting: int = 10
+    approval_wait_minutes: int = 5
+    mail_poll_minutes: int = 10
+
+
+class Settings(BaseModel):
+    profile_name: str = "live"
+    sources: list[str] = Field(default_factory=lambda: ["saramin"])
+    mail: str = "gmail"
+    calendar: str = "google"
+    route: str = "none"
+    models: Models = Field(default_factory=Models)
+    limits: Limits = Field(default_factory=Limits)
+    writing_style: dict = Field(default_factory=dict)
+    browser_profile_dir: str = "./browser_profile"
+    profile: dict = Field(default_factory=dict)
+    profile_file: str | None = None
+    answers: dict = Field(default_factory=dict)
+    answers_file: str | None = None
+    criteria_file: str | None = None
+    documents: dict = Field(default_factory=dict)
+
+    def profile_values(self) -> dict:
+        """개인 값. 코드만 쓴다. LLM에 넘기지 않는다 (F-33)."""
+        if self.profile_file:
+            data = yaml.safe_load((ROOT / self.profile_file).read_text(encoding="utf-8"))
+            return data.get("profile", data)
+        return self.profile
+
+    def profile_keys(self) -> list[str]:
+        """LLM에 보여도 되는 것: 항목 이름만."""
+        return sorted(_flatten_keys(self.profile_values()))
+
+
+def _flatten_keys(d: dict, prefix: str = "profile") -> list[str]:
+    keys = []
+    for k, v in d.items():
+        name = f"{prefix}.{k}"
+        if isinstance(v, dict):
+            keys += _flatten_keys(v, name)
+        elif isinstance(v, list) and v and isinstance(v[0], dict):
+            for i, item in enumerate(v):
+                keys += _flatten_keys(item, f"{name}[{i}]")
+        else:
+            keys.append(name)
+    return keys
+
+
+def load_settings(path: str | os.PathLike | None = None) -> Settings:
+    load_dotenv(ROOT / ".env")
+    if not os.environ.get("LANGSMITH_API_KEY", "").strip():
+        os.environ["LANGSMITH_TRACING"] = "false"  # 키 없이 켜면 401 경고가 쏟아진다 (12/10)
+    p = Path(path) if path else ROOT / "config.yaml"
+    if not p.is_absolute():
+        p = ROOT / p
+    data = yaml.safe_load(p.read_text(encoding="utf-8")) if p.exists() else {}
+    return Settings(**(data or {}))

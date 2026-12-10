@@ -1,0 +1,26 @@
+id: p20
+source: test_site
+external_id: P20
+title: 영업관리 (데이터 활용)
+company: 하늬소프트
+location: 서울 금천구
+experience_text: 경력 1년↑
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,500만원
+company_size_text: 사원수 80 명
+deadline: '2027-01-05'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 하늬소프트는 데이터 기반 의사결정 문화를 가진 B2B 소프트웨어 회사입니다.
+  [담당업무]
+  - B2B 고객사 영업 관리 및 계약 갱신
+  - 영업 실적 엑셀 정리
+  [자격요건]
+  - B2B 영업 경력 1년 이상
+  [우대사항]
+  - CRM 사용 경험
+  [근무조건]
+  - 주 5일
+  - 서울 금천구 근무

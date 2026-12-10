@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# 커밋 메시지 형식 검사 (AGENTS.md 4장): type(scope): 무엇을 왜
+first=$(head -n1 "$1")
+case "$first" in Merge*|Revert*) exit 0;; esac
+if ! echo "$first" | grep -qE '^(feat|fix|refactor|docs|test|chore)\((agent|tool|control|db|app|test-site|eval|docs|infra)\)!?: .+'; then
+  echo "커밋 차단: 첫 줄은 'type(scope): 무엇을 왜' 형식이어야 합니다."
+  echo "  type: feat fix refactor docs test chore"
+  echo "  scope: agent tool control db app test-site eval docs infra"
+  echo "  예: feat(control): control_gate 규칙 8개 구현 (N-03)"
+  exit 1
+fi

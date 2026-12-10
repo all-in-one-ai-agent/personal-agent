@@ -1,0 +1,26 @@
+id: p14
+source: test_site
+external_id: P14
+title: 게임 QA
+company: 별바다소프트
+location: 서울 구로구
+experience_text: 신입
+education_text: 학력무관
+employment_type: 정규직
+salary_text: 3,000만원
+company_size_text: 사원수 90 명
+deadline: '2026-12-31'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 별바다소프트는 모바일 게임 QA 전문 회사입니다.
+  [담당업무]
+  - 모바일 게임 기능 · 회귀 테스트 수행
+  - 버그 리포트 작성
+  [자격요건]
+  - 게임을 좋아하는 분
+  [우대사항]
+  - QA 경험
+  [근무조건]
+  - 주 5일
+  - 서울 구로구 근무

@@ -1,0 +1,5 @@
+message_id: m15
+received_at: '2026-12-16T08:00:00+09:00'
+from: delivery@parcel-test.test
+subject: '[택배] 상품이 배송 완료되었습니다'
+body: 주문하신 상품이 문 앞에 배송 완료되었습니다.

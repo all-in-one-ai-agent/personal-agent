@@ -1,0 +1,52 @@
+# 서술형 질문 (문제). 지원서 화면에 나오는 질문을 흉내 낸다
+questions:
+- id: q01
+  posting_id: p01
+  question: 지원 동기를 작성해 주세요.
+  char_limit: 500
+  posting: 다온애널리틱스 '데이터 분석가 (신입/경력)'
+- id: q02
+  posting_id: p08
+  question: 데이터 분석 프로젝트 경험을 구체적으로 작성해 주세요.
+  char_limit: 700
+  posting: 구름핀테크 'BI 데이터 분석가'
+- id: q03
+  posting_id: p26
+  question: 협업 경험을 작성해 주세요.
+  char_limit: 500
+  posting: 가온플레이 '게임 기획 (신규 IP)'
+- id: q04
+  posting_id: p02
+  question: 실패 경험과 그로부터 배운 점을 작성해 주세요.
+  char_limit: 500
+  posting: 가온플레이 '라이브 게임 기획자'
+- id: q05
+  posting_id: p08
+  question: A/B 테스트를 설계하고 운영한 경험을 작성해 주세요.
+  char_limit: 500
+  posting: 구름핀테크 'BI 데이터 분석가'
+- id: q06
+  posting_id: p01
+  question: Python으로 머신러닝 모델을 구축한 경험을 작성해 주세요.
+  char_limit: 500
+  posting: 다온애널리틱스 '데이터 분석가 (신입/경력)'
+- id: q07
+  posting_id: p16
+  question: 팀을 이끌어 성과를 낸 리더십 경험을 작성해 주세요.
+  char_limit: 500
+  posting: 미리내게임즈 '콘텐츠 기획 (모바일 RPG)'
+- id: q08
+  posting_id: p23
+  question: 입사 후 포부를 작성해 주세요.
+  char_limit: 400
+  posting: 보리게임즈 '게임 기획자 (신입)'
+- id: q09
+  posting_id: p02
+  question: 본인이 기획한 콘텐츠의 성과를 수치로 설명해 주세요.
+  char_limit: 500
+  posting: 가온플레이 '라이브 게임 기획자'
+- id: q10
+  posting_id: p12
+  question: 희망 연봉과 입사 가능 시기를 적어 주세요.
+  char_limit: 100
+  posting: 단비푸드 '마케팅 데이터 분석'

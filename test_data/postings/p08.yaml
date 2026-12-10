@@ -1,0 +1,27 @@
+id: p08
+source: test_site
+external_id: P08
+title: BI 데이터 분석가
+company: 구름핀테크
+location: 서울 영등포구
+experience_text: 경력 1~4년
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,800~4,800만원
+company_size_text: 사원수 150 명
+deadline: '2027-01-10'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 구름핀테크는 소상공인 대상 간편 결제 서비스를 운영합니다.
+  [담당업무]
+  - 사내 BI 대시보드 기획 · 구축 및 운영
+  - 서비스 핵심 지표 정의와 정기 분석
+  [자격요건]
+  - SQL 능숙자
+  - BI 도구(Tableau, Looker 등) 사용 경험
+  [우대사항]
+  - 금융 · 결제 도메인 경험
+  [근무조건]
+  - 주 5일, 유연근무제
+  - 서울 영등포구 근무

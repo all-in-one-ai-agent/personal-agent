@@ -1,0 +1,26 @@
+id: p10
+source: test_site
+external_id: P10
+title: 에듀테크 데이터 분석
+company: 해솔에듀
+location: 경기 성남시 수정구
+experience_text: 신입
+education_text: 대졸 이상
+employment_type: 정규직 (수습 3개월)
+salary_text: 2,800만원
+company_size_text: 사원수 45 명
+deadline: '2026-12-29'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 해솔에듀는 초등 온라인 학습 서비스를 운영합니다.
+  [담당업무]
+  - 학습 로그 데이터 분석 및 학습 효과 리포트
+  [자격요건]
+  - Excel 활용 가능자
+  [우대사항]
+  - SQL 가능자
+  [근무조건]
+  - 주 5일
+  - 경기 성남시 수정구 근무
+  - 수습 3개월 (급여 100% 지급)

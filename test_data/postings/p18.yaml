@@ -1,0 +1,26 @@
+id: p18
+source: test_site
+external_id: P18
+title: 광고 데이터 분석
+company: 너울미디어
+location: 서울 마포구
+experience_text: 경력무관
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,500만원
+company_size_text: 사원수 110 명
+deadline: '2027-01-15'
+apply_method: homepage
+detail_text: |-
+  [회사 소개]
+  - 너울미디어는 디지털 광고 대행사입니다.
+  [담당업무]
+  - 광고 캠페인 성과 데이터 분석 및 리포트
+  - 매체별 효율 비교 분석
+  [자격요건]
+  - Excel, SQL 활용 가능자
+  [우대사항]
+  - Google Analytics 사용 경험
+  [근무조건]
+  - 주 5일
+  - 서울 마포구 근무

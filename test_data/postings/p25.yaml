@@ -1,0 +1,25 @@
+id: p25
+source: test_site
+external_id: P25
+title: 전력 데이터 분석
+company: 초록에너지
+location: 경기 용인시
+experience_text: 신입
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,400만원
+company_size_text: 사원수 500 명
+deadline: '2027-01-16'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 초록에너지는 태양광 발전소를 운영합니다.
+  [담당업무]
+  - 발전량 · 전력 수요 데이터 분석
+  [자격요건]
+  - Python 또는 R 활용 가능자
+  [우대사항]
+  - 에너지 도메인 지식
+  [근무조건]
+  - 주 5일
+  - 경기 용인시 근무

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# 비밀 정보 · 개인 데이터 커밋 차단 (AGENTS.md 2장). 우회 금지
+set -e
+blocked='(^|/)\.env($|\.)|(^|/)config\.yaml$|^secrets/|^browser_profile/|checkpoints\.sqlite|^live_data/|^eval_results/|^answers/|^docs_private/'
+files=$(git diff --cached --name-only --diff-filter=ACM)
+bad=$(echo "$files" | grep -E "$blocked" | grep -v '\.env\.example$' || true)
+if [ -n "$bad" ]; then
+  echo "커밋 차단: 올리면 안 되는 파일입니다:"; echo "$bad"; exit 1
+fi
+for f in $files; do
+  [ -f "$f" ] || continue
+  if grep -nE 'sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|lsv2_[A-Za-z0-9_]{20,}|postgres(ql)?://[^ ]+:[^ @]+@' "$f" >/dev/null 2>&1; then
+    echo "커밋 차단: 키나 비밀번호로 보이는 문자열이 있습니다: $f"; exit 1
+  fi
+  size=$(wc -c < "$f")
+  if [ "$size" -gt 5242880 ]; then echo "커밋 차단: 5MB 초과 파일 $f"; exit 1; fi
+done

@@ -1,0 +1,10 @@
+message_id: m11
+received_at: '2026-12-11T14:00:00+09:00'
+from: ads@neoul-media.test
+subject: '[너울미디어] 화상 면접 안내'
+body: |-
+  가상구직자님, '광고 데이터 분석' 화상 면접을 다음 주 화요일 오전 11시에 진행합니다.
+  접속 링크: https://meet.example.test/neoul-1234
+
+  감사합니다.
+  너울미디어 채용 담당자 드림

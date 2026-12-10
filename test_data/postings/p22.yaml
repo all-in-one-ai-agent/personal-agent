@@ -1,0 +1,26 @@
+id: p22
+source: test_site
+external_id: P22
+title: CRM 데이터 분석
+company: 은하수커머스
+location: 서울 강남구
+experience_text: null
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,500~4,000만원
+company_size_text: 사원수 90 명
+deadline: '2027-01-11'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 은하수커머스는 패션 쇼핑몰을 운영합니다.
+  [담당업무]
+  - 회원 등급 · 재구매 데이터 분석
+  - CRM 캠페인 성과 분석
+  [자격요건]
+  - SQL 활용 가능자
+  [우대사항]
+  - CRM 도구 사용 경험
+  [근무조건]
+  - 주 5일
+  - 서울 강남구 근무

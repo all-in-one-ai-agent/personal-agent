@@ -1,0 +1,51 @@
+# 복사해서 config.yaml 로 쓴다 (git 제외). 예제 값은 전부 가상 (2번 문서 5장 + 7번 문서 4-2)
+profile_name: live            # live | demo
+sources: [saramin]            # demo면 [test_site]
+mail: gmail                   # demo면 replay
+calendar: google              # demo면 local
+route: none                   # 경로 기능 끔
+
+models:                       # 4번 문서 5장. 12/10 Claude API로 확인
+  light: claude-haiku-5-5     # 메인 · judge · 메일 분류
+  writer: claude-sonnet-5-5   # apply · 면접 준비
+  browser: claude-sonnet-5-5  # external_apply
+
+limits:                       # 4번 문서 2장 (추측값으로 시작, 테스트 후 조정)
+  main_model_calls: 10
+  judge_model_calls: 6
+  apply_model_calls: 15
+  mail_model_calls: 10
+  browser_calls_per_posting: 40
+  browser_minutes_per_posting: 10
+  approval_wait_minutes: 5
+  mail_poll_minutes: 10
+
+writing_style:                # 5번 문서 결정
+  tone: 존댓말
+  max_chars: 500
+  no_em_dash: true
+
+browser_profile_dir: ./browser_profile
+
+profile:                      # F-33. LLM에는 키 이름만 보인다
+  name: 가상구직자
+  name_en: Gasang Gujikja
+  phone: 010-0000-0000
+  email: test@example.com
+  birth_date: 1995-01-01
+  home_address: 서울시 ○○구
+  military: 군필
+  education: []
+  career: []
+  certificates: []
+  languages: []
+
+documents:                    # F-02
+  folder: C:/JobAgent/docs
+  tags:
+    resume_data.pdf: [데이터분석]
+    resume_planner.pdf: [게임기획]
+
+answers:                      # F-04
+  입사 가능 시기: 즉시
+  희망 연봉: 회사 내규에 따름

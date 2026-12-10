@@ -1,0 +1,31 @@
+# 가상 구직자 프로필 (F-33). 모든 값은 가상이다. 실제 인물 정보 없음.
+# 에이전트(LLM)에는 키 이름만 보이고, 값은 코드가 브라우저에 넣는다.
+profile:
+  name: 가상구직자
+  name_en: Gasang Gujikja
+  phone: 010-0000-0000
+  email: gasang.seeker@example.com
+  birth_date: 1996-05-20
+  home_address: 서울특별시 가상구 테스트로 1
+  military: 군필 (육군 병장 만기전역, 2016.03 ~ 2017.12)
+  education:
+    - school: 가상대학교
+      major: 산업공학과
+      degree: 학사
+      period: 2015.03 ~ 2021.02
+      gpa: 3.6 / 4.5
+  career:
+    - company: 별무리게임즈
+      role: 게임 기획 (라이브 운영 · 시스템)
+      period: 2021.03 ~ 2023.02
+      employment_type: 정규직
+  training:
+    - name: 가상 데이터 분석 부트캠프
+      period: 2023.09 ~ 2024.02
+  certificates:
+    - name: ADsP (데이터분석 준전문가)
+      date: 2023.11
+  languages:
+    - name: TOEIC
+      score: 820
+      date: 2024.03

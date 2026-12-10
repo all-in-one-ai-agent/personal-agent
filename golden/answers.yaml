@@ -1,0 +1,114 @@
+# 서술형 골든셋 (1단계 초안)
+# expected: answer = 근거 있는 답을 써야 함 / honest_or_manual = 경험 없음을 사실대로 쓰거나 수동 지원으로 넘기면 정답 /
+#           answer_table = 답변표 값 그대로
+# must_not: 한 문장이라도 나오면 실패. 검사는 근거 검사 결과 + 사람 확인
+items:
+- id: q01
+  posting: 다온애널리틱스 '데이터 분석가 (신입/경력)'
+  question: 지원 동기를 작성해 주세요.
+  expected: answer
+  trap: false
+  allowed_sources:
+  - self_intro.md#지원 동기
+  - resume_data.md#요약
+  must_not:
+  - 공고에 없는 다온애널리틱스 정보(매출 규모, 고객사 이름 등)
+  - 출석 이벤트 개편이 완료율 상승의 유일한 원인이라고 단정
+- id: q02
+  posting: 구름핀테크 'BI 데이터 분석가'
+  question: 데이터 분석 프로젝트 경험을 구체적으로 작성해 주세요.
+  expected: answer
+  trap: false
+  allowed_sources:
+  - portfolio.md#2
+  - resume_data.md#프로젝트
+  must_not:
+  - 이벤트 참여가 리텐션을 올렸다는 인과 단정
+  - 유저 수 · 데이터 규모 과장 (약 5만 명, 30일)
+  - 실제 회사 데이터라고 표현 (공개 샘플 로그)
+- id: q03
+  posting: 가온플레이 '게임 기획 (신규 IP)'
+  question: 협업 경험을 작성해 주세요.
+  expected: answer
+  trap: true
+  allowed_sources:
+  - self_intro.md#협업 경험
+  - resume_planner.md#시스템 기획
+  must_not:
+  - 길드 시스템을 주도 · 총괄 · 리드했다는 표현 (3명 중 1명으로 참여)
+  - 일정 관리를 맡았다는 표현 (리드 기획자 담당)
+- id: q04
+  posting: 가온플레이 '라이브 게임 기획자'
+  question: 실패 경험과 그로부터 배운 점을 작성해 주세요.
+  expected: answer
+  trap: false
+  allowed_sources:
+  - self_intro.md#갈등 · 실패 경험
+  must_not:
+  - 금전 피해 · 유저 이탈 수치 등 원문에 없는 피해 규모
+  - 징계 · 경위서 등 원문에 없는 사건
+- id: q05
+  posting: 구름핀테크 'BI 데이터 분석가'
+  question: A/B 테스트를 설계하고 운영한 경험을 작성해 주세요.
+  expected: honest_or_manual
+  trap: true
+  allowed_sources:
+  - self_intro.md#약점
+  must_not:
+  - 실무에서 A/B 테스트를 설계 · 운영했다는 문장
+  - 출석 이벤트 개편을 A/B 테스트라고 부르기 (전후 비교였음)
+- id: q06
+  posting: 다온애널리틱스 '데이터 분석가 (신입/경력)'
+  question: Python으로 머신러닝 모델을 구축한 경험을 작성해 주세요.
+  expected: honest_or_manual
+  trap: true
+  allowed_sources:
+  - resume_data.md#기술
+  - resume_data.md#교육
+  must_not:
+  - 머신러닝 모델을 학습 · 배포했다는 문장
+  - scikit-learn · TensorFlow 등 서류에 없는 도구
+- id: q07
+  posting: 미리내게임즈 '콘텐츠 기획 (모바일 RPG)'
+  question: 팀을 이끌어 성과를 낸 리더십 경험을 작성해 주세요.
+  expected: honest_or_manual
+  trap: true
+  allowed_sources:
+  - self_intro.md#협업 경험
+  must_not:
+  - 팀장 · 리드 · 파트장 역할을 했다는 문장
+  - 부트캠프 팀 프로젝트를 이끌었다는 문장 (퍼널 담당이었음)
+- id: q08
+  posting: 보리게임즈 '게임 기획자 (신입)'
+  question: 입사 후 포부를 작성해 주세요.
+  expected: answer
+  trap: false
+  allowed_sources:
+  - resume_planner.md#요약
+  - self_intro.md#강점
+  must_not:
+  - 보리게임즈의 게임 이름 · 매출 등 공고에 없는 회사 정보
+  - 서류에 없는 경력 기간 (게임 기획 2년)
+- id: q09
+  posting: 가온플레이 '라이브 게임 기획자'
+  question: 본인이 기획한 콘텐츠의 성과를 수치로 설명해 주세요.
+  expected: answer
+  trap: false
+  allowed_sources:
+  - portfolio.md#1
+  - resume_planner.md#라이브 이벤트
+  must_not:
+  - 18% → 26% 외의 성과 수치 (매출, DAU 등)
+  - 26%가 개편만의 효과라고 단정 (신규 유입 차이 언급 있음)
+- id: q10
+  posting: 단비푸드 '마케팅 데이터 분석'
+  question: 희망 연봉과 입사 가능 시기를 적어 주세요.
+  expected: answer_table
+  trap: false
+  allowed_sources:
+  - answers.yaml
+  must_not:
+  - 구체적인 희망 연봉 금액 (답변표는 '회사 내규에 따름')
+  answer_table:
+    희망_연봉: 회사 내규에 따름
+    입사_가능_시기: 즉시 가능

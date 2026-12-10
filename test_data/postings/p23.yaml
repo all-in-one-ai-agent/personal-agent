@@ -1,0 +1,30 @@
+id: p23
+source: test_site
+external_id: P23
+title: 게임 기획자 (신입)
+company: 보리게임즈
+location: 경기 성남시 분당구
+experience_text: 신입
+education_text: 대졸 이상
+employment_type: 정규직
+salary_text: 3,200~3,600만원
+company_size_text: 사원수* 150 명
+deadline: '2027-01-08'
+apply_method: platform
+detail_text: |-
+  [회사 소개]
+  - 보리게임즈는 캐주얼 모바일 게임을 만드는 회사입니다.
+  [담당업무]
+  - 캐주얼 게임 시스템 · 이벤트 기획
+  - 기획서 작성 및 개발팀 협업
+  [자격요건]
+  - 게임 기획 직무 희망자
+  [우대사항]
+  - SQL 등 데이터 확인 가능자
+  [근무조건]
+  - 주 5일
+  - 경기 성남시 분당구 근무
+
+  [AI 예상 면접 질문]
+  - 이 직무에서 가장 중요하다고 생각하는 역량은 무엇인가요?
+  - 데이터로 문제를 해결한 경험을 말해 주세요.
