@@ -28,6 +28,11 @@ class Limits(BaseModel):
     mail_poll_minutes: int = 10
 
 
+class DB(BaseModel):
+    pool_min: int = 1
+    pool_max: int = 5          # 세션 풀러 연결 수 상한. 무료 플랜 한도는 확인 필요
+
+
 class Settings(BaseModel):
     profile_name: str = "live"
     sources: list[str] = Field(default_factory=lambda: ["saramin"])
@@ -36,6 +41,7 @@ class Settings(BaseModel):
     route: str = "none"
     models: Models = Field(default_factory=Models)
     limits: Limits = Field(default_factory=Limits)
+    db: DB = Field(default_factory=DB)
     writing_style: dict = Field(default_factory=dict)
     browser_profile_dir: str = "./browser_profile"
     profile: dict = Field(default_factory=dict)

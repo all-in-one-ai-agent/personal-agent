@@ -17,6 +17,10 @@ limits:
   browser_minutes_per_posting: 10
   approval_wait_minutes: 5
   mail_poll_minutes: 10
+db:                           # Postgres 연결 풀 (#3). 연결은 .env DATABASE_URL (세션 풀러)
+  pool_min: 1
+  pool_max: 5
+
 writing_style: {tone: 존댓말, max_chars: 500, no_em_dash: true}
 browser_profile_dir: ./browser_profile_demo
 profile_file: test_data/persona/profile.yaml
