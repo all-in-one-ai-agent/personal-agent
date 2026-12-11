@@ -211,7 +211,7 @@ create table llm_usage (                         -- 토큰 사용량 (N-06, N-11
   model                 text not null,
   input_tokens          int not null,
   output_tokens         int not null,
-  cost_credit           numeric,                 -- MonoRouter 단가 확정 후 계산
+  cost_credit           numeric,                 -- 비워 둠 (002에서 설명 수정)
   langsmith_run_id      text,
   created_at            timestamptz not null default now()
 );

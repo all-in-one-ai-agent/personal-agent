@@ -20,6 +20,10 @@ limits:                       # 4번 문서 2장 (추측값으로 시작, 테스
   approval_wait_minutes: 5
   mail_poll_minutes: 10
 
+db:                           # Postgres 연결 풀 (#3). 연결은 .env DATABASE_URL (세션 풀러)
+  pool_min: 1
+  pool_max: 5
+
 writing_style:                # 5번 문서 결정
   tone: 존댓말
   max_chars: 500

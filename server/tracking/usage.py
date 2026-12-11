@@ -1,0 +1,52 @@
+"""LLM 토큰 기록 콜백 (4번 문서 7장, N-06).
+
+    agent.invoke(inputs, config={"callbacks": [UsageCallback("judge")]})
+
+LLM 호출이 끝날 때마다 모델 · 입력 · 출력 토큰을 llm_usage에 넣는다.
+langsmith_run_id에는 LangChain run ID를 넣는다 (LangSmith 추적이 켜져 있으면 같은 ID로 잡힌다).
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+from uuid import UUID
+
+from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.outputs import LLMResult
+
+from server.db import repo
+from server.db.conn import connection
+from server.tracking.context import current_event_id, current_run_id
+
+log = logging.getLogger(__name__)
+
+
+def _usage_of(response: LLMResult) -> list[tuple[str, int, int]]:
+    out = []
+    llm_model = (response.llm_output or {}).get("model_name") or (response.llm_output or {}).get("model")
+    for gens in response.generations:
+        for g in gens:
+            msg = getattr(g, "message", None)
+            meta = getattr(msg, "usage_metadata", None)
+            if not meta:
+                continue
+            model = (getattr(msg, "response_metadata", None) or {}).get("model_name") or llm_model or "unknown"
+            out.append((model, int(meta.get("input_tokens", 0)), int(meta.get("output_tokens", 0))))
+    return out
+
+
+class UsageCallback(BaseCallbackHandler):
+    def __init__(self, task: str):
+        self.task = task
+
+    def on_llm_end(self, response: LLMResult, *, run_id: UUID, **kwargs: Any) -> None:
+        current = current_run_id.get()
+        if current is None:
+            return
+        try:
+            with connection() as conn:
+                for model, inp, outp in _usage_of(response):
+                    repo.add_llm_usage(conn, current, self.task, model, inp, outp,
+                                       run_event_id=current_event_id.get(), langsmith_run_id=str(run_id))
+        except Exception:
+            log.warning("llm_usage 기록 실패", exc_info=True)

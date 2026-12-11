@@ -31,7 +31,13 @@ copy .env.example .env          # ANTHROPIC_API_KEY, DATABASE_URL 입력
 copy config.example.yaml config.yaml
 ```
 
-DB는 Supabase 프로젝트의 SQL Editor에서 `supabase/migrations/001_init.sql`을 실행해 만듭니다.
+DB는 Supabase Postgres입니다. `DATABASE_URL`에는 대시보드 Connect → Direct → **Session pooler** 연결 문자열을 넣습니다 (직접 연결은 IPv6 전용, 트랜잭션 풀러는 advisory lock이 풀림). 스키마는 아래 명령으로 `supabase/migrations/`를 순서대로 적용합니다 (이미 적용한 것은 건너뜀).
+
+```powershell
+python -m server.db.migrate
+```
+
+`DATABASE_URL`이 있으면 `pytest`가 임시 스키마를 만들어 DB 테스트를 돌리고 지웁니다. 없으면 DB 테스트는 건너뜁니다.
 
 ## 확인
 
