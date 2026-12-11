@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<form action="/zf_user/search/recruit" method="get">
+  <input name="searchword" placeholder="검색어"> <input type="hidden" name="recruitPageCount" value="100">
+  <button type="submit">검색</button>
+</form>
+{% endblock %}

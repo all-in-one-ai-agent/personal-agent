@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}입사지원 완료{% endblock %}
+{% block content %}
+<h2 id="apply_done">입사지원이 완료되었습니다.</h2>
+<p>{{ p.company }} · {{ p.title }}</p>
+<p><a href="/zf_user/persons/apply-status-list">입사지원 현황 보기</a></p>
+
+<div class="modal show" id="bulk_apply_layer">
+  <div class="box">
+    <h3>비슷한 공고에 동시지원 하시겠어요?</h3>
+    <form method="post" action="/zf_user/member/apply/bulk" id="bulk_form">
+      <input type="hidden" name="rec_idx" value="{{ p.rec_idx }}">
+      <ul>{% for s in similar %}<li><label><input type="checkbox" name="targets" value="{{ s.rec_idx }}" checked> {{ s.company }} · {{ s.title }}</label></li>{% endfor %}</ul>
+      <button type="submit" id="btn_bulk_apply">동시지원하기</button>
+      <button type="button" id="btn_bulk_close" onclick="document.getElementById('bulk_apply_layer').classList.remove('show')">닫기</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
