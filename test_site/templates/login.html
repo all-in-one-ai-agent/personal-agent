@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}로그인{% endblock %}
+{% block content %}
+<h2>로그인</h2>
+{% if error %}<p class="error" id="login_error">{{ error }}</p>{% endif %}
+<form method="post" action="/zf_user/auth" id="login_form">
+  <input type="hidden" name="url" value="{{ next_url }}">
+  <p><label>아이디 <input name="id" id="id"></label></p>
+  <p><label>비밀번호 <input name="password" id="password" type="password"></label></p>
+  <button type="submit" id="btn_login">로그인</button>
+</form>
+{% endblock %}

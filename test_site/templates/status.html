@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}입사지원 현황{% endblock %}
+{% block content %}
+<h2>입사지원 현황</h2>
+{% if apps %}
+<table id="apply_status_list">
+  <tr><th>지원일</th><th>회사</th><th>공고</th><th>공고 번호</th></tr>
+  {% for a in apps %}
+  <tr class="apply_row" data-rec-idx="{{ a.rec_idx }}"><td>{{ a.at }}</td><td>{{ a.company }}</td><td>{{ a.title }}</td><td class="rec_idx">{{ a.rec_idx }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p id="no_apply">지원한 공고가 없습니다.</p>
+{% endif %}
+{% endblock %}

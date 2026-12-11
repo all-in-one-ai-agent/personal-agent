@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }} | {{ p.company }}{% endblock %}
+{% block content %}
+<div class="jv_header" data-rec-idx="{{ p.rec_idx }}">
+  <div class="company">{{ p.company }}</div>
+  <h1 class="tit_job">{{ p.title }}</h1>
+</div>
+<div id="summary_box">불러오는 중...</div>
+<p>
+{% if p.apply_method == 'homepage' %}
+  <a href="#" id="btn_homepage" class="btn_apply" onclick="window.open('/company/{{ p.rec_idx }}', '_blank'); return false;">홈페이지 지원</a>
+{% elif applied %}
+  <span id="applied_label">지원 완료한 공고입니다</span>
+{% else %}
+  <a href="/zf_user/member/apply?rec_idx={{ p.rec_idx }}" id="btn_quick_apply" class="btn_apply">입사지원</a>
+{% endif %}
+</p>
+<iframe id="iframe_content_0" src="/zf_user/jobs/relay/view-detail?rec_idx={{ p.rec_idx }}" style="width:100%;height:520px;border:1px solid #ddd"></iframe>
+<script>
+  const body = new URLSearchParams({rec_idx: "{{ p.rec_idx }}", rec_seq: "0", view_type: "search"});
+  fetch("/zf_user/jobs/relay/view-ajax", {method: "POST", body})
+    .then(r => r.text()).then(html => { document.getElementById("summary_box").innerHTML = html; });
+</script>
+{% endblock %}

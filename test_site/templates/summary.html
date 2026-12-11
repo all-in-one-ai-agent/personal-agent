@@ -1,0 +1,10 @@
+<div class="jv_summary" data-rec-idx="{{ p.rec_idx }}">
+  <dl><dt>경력</dt><dd class="experience">{{ p.experience_text }}</dd></dl>
+  <dl><dt>학력</dt><dd class="education">{{ p.education_text }}</dd></dl>
+  <dl><dt>근무형태</dt><dd class="employment_type">{{ p.employment_type }}</dd></dl>
+  <dl><dt>급여</dt><dd class="salary">{{ p.salary_text }}</dd></dl>
+  <dl><dt>근무지역</dt><dd class="location">{{ p.location }}</dd></dl>
+  {% if p.company_size_text %}<dl><dt>사원수</dt><dd class="company_size">{{ p.company_size_text }}</dd></dl>{% endif %}
+  <dl><dt>기업주소</dt><dd class="address">{{ p.location }}</dd></dl>
+  <dl><dt>마감일</dt><dd class="deadline">{% if p.deadline %}{{ p.deadline }}{% else %}상시채용{% endif %}</dd></dl>
+</div>

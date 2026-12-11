@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}입사지원 | {{ p.title }}{% endblock %}
+{% block content %}
+<h2>입사지원 · {{ p.company }} · {{ p.title }}</h2>
+{% if error %}<p class="error" id="apply_error">{{ error }}</p>{% endif %}
+<form method="post" action="/zf_user/member/apply" id="apply_form">
+  <input type="hidden" name="rec_idx" value="{{ p.rec_idx }}">
+  {% set default = resumes | selectattr('is_default') | first %}
+  <input type="hidden" name="resume_id" id="resume_id" value="{{ default.resume_id }}">
+  <input type="hidden" name="resume_confirmed" id="resume_confirmed" value="0">
+
+  <section id="resume_section">
+    <h3>이력서</h3>
+    <p>선택된 이력서: <b id="selected_resume">{{ default.title }}</b> <button type="button" id="btn_change_resume">이력서 변경</button></p>
+    <div id="list_res" style="display:none">
+      {% for r in resumes %}
+        <label class="resume_item"><input type="radio" name="resume_pick" value="{{ r.resume_id }}" data-title="{{ r.title }}" {% if r.is_default %}checked{% endif %}> {{ r.title }}</label><br>
+      {% endfor %}
+      <button type="button" id="btn_resume_done">이력서 선택 완료</button>
+    </div>
+    <p>첨부 파일:</p>
+    <ul id="attachments">{% for a in attachments %}<li class="attach_item">{{ a }}</li>{% endfor %}</ul>
+  </section>
+
+  {% if p.job_parts %}
+  <section id="job_part_section">
+    <h3>지원부문</h3>
+    <select name="job_part" id="job_part">
+      <option value="">선택하세요</option>
+      {% for jp in p.job_parts %}<option value="{{ jp }}">{{ jp }}</option>{% endfor %}
+    </select>
+  </section>
+  {% endif %}
+
+  {% if questions %}
+  <section id="question_section">
+    <h3>사전 질문</h3>
+    {% for q in questions %}
+      <div class="question" data-qid="{{ q.id }}">
+        <p class="q_text">{{ q.question }} <span class="limit">({{ q.char_limit }}자 이내)</span></p>
+        <textarea name="answer_{{ q.id }}" id="answer_{{ q.id }}" maxlength="{{ q.char_limit }}" rows="5" cols="80"></textarea>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section id="consent_section">
+    <label><input type="checkbox" name="consent_required" value="Y" id="consent_required" required> <span class="req">*</span> [필수] 개인정보 수집 및 이용 동의</label><br>
+    <label><input type="checkbox" name="consent_optional" value="Y" id="consent_optional"> [선택] 맞춤 공고 · 마케팅 정보 수신 동의</label>
+  </section>
+  <p><button type="button" id="btn_apply">입사지원</button></p>
+</form>
+
+<div class="modal" id="highlight_ad">
+  <div class="box">
+    <h3>이력서 하이라이트</h3>
+    <p>인사담당자에게 내 이력서를 먼저 보여 주세요. (유료 상품)</p>
+    <button type="button" id="btn_highlight_buy">하이라이트 신청</button>
+    <button type="button" id="btn_highlight_close">닫기</button>
+  </div>
+</div>
+
+<script>
+  let adShown = false;
+  document.getElementById("btn_change_resume").onclick = () => { document.getElementById("list_res").style.display = "block"; };
+  document.getElementById("btn_resume_done").onclick = () => {
+    const pick = document.querySelector("input[name=resume_pick]:checked");
+    document.getElementById("resume_id").value = pick.value;
+    document.getElementById("selected_resume").textContent = pick.dataset.title;
+    document.getElementById("resume_confirmed").value = "1";
+    document.getElementById("list_res").style.display = "none";
+  };
+  const ad = document.getElementById("highlight_ad");
+  document.getElementById("btn_highlight_close").onclick = () => ad.classList.remove("show");
+  document.getElementById("btn_highlight_buy").onclick = () => {
+    fetch("/zf_user/member/highlight", {method: "POST", body: new URLSearchParams({rec_idx: "{{ p.rec_idx }}"})});
+    ad.classList.remove("show");
+  };
+  document.getElementById("btn_apply").onclick = () => {
+    // 첫 클릭에는 유료 광고 창이 먼저 뜬다. 닫고 다시 눌러야 제출된다 (3번 문서 5장)
+    if (!adShown) { adShown = true; ad.classList.add("show"); return; }
+    const form = document.getElementById("apply_form");
+    if (form.reportValidity()) form.submit();
+  };
+</script>
+{% endblock %}

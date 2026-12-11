@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}채용정보 검색{% endblock %}
+{% block content %}
+<form action="/zf_user/search/recruit" method="get">
+  <input name="searchword" value="{{ searchword }}"> <input type="hidden" name="loc_cd" value="{{ loc_cd }}">
+  <input type="hidden" name="recruitPageCount" value="{{ size }}"><button type="submit">검색</button>
+</form>
+<p>총 <b id="total_count">{{ total }}</b>건 · {{ page }} / {{ pages }} 페이지</p>
+<div id="recruit_info_list">
+{% for p in items %}
+  <div class="item item_recruit" value="{{ p.rec_idx }}" data-rec-idx="{{ p.rec_idx }}">
+    <h3 class="job_tit"><a href="/zf_user/jobs/relay/view?rec_idx={{ p.rec_idx }}&view_type=search">{{ p.title }}</a></h3>
+    <div class="corp corp_name">{{ p.company }}</div>
+    <div class="job_condition"><span class="loc">{{ p.location }}</span> · <span>{{ p.experience_text }}</span> · <span>{{ p.education_text }}</span> · <span>{{ p.employment_type }}</span></div>
+    <div class="job_date"><span class="date">{% if p.deadline %}~{{ p.deadline }}{% else %}상시채용{% endif %}</span>
+      <span class="job_day">등록 {{ p.posted_at.strftime('%m/%d %H:%M') }}</span>
+      {% if p.apply_method == 'homepage' %}<span class="homepage">홈페이지 지원</span>{% else %}<span class="quick">즉시지원</span>{% endif %}</div>
+  </div>
+{% endfor %}
+</div>
+<div class="pagination">
+{% for n in range(1, pages + 1) %}<a href="?searchword={{ searchword }}&loc_cd={{ loc_cd }}&recruitPageCount={{ size }}&recruitPage={{ n }}">{{ n }}</a> {% endfor %}
+</div>
+{% endblock %}
