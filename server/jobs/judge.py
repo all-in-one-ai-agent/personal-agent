@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import Any
 
 from server.config import Settings
@@ -22,14 +23,40 @@ log = logging.getLogger(__name__)
 _agents: dict[int, Any] = {}
 
 
-def get_agent(settings: Settings):
-    from langgraph.checkpoint.memory import InMemorySaver
+_savers: dict[str, Any] = {}
 
+
+def thread_id(kind: str, target: str) -> str:
+    """체크포인터 대화 ID. 실행마다 새로 만든다 (#10): SQLite에 대화가 남아서 같은 ID를 다시 쓰면
+    에이전트가 지난 대화를 보고 "이미 처리했다"며 도구를 안 부른다 (시연 재실행 때 메일 m04 · m05에서 확인).
+    판정 · 지원도 같은 공고 ID를 쓰므로 종류(kind)로 나눈다."""
+    from server.tracking.context import current_run_id
+
+    return f"{kind}:{target}:{current_run_id.get() or 'norun'}:{time.time_ns()}"
+
+
+def get_checkpointer(settings: Settings):
+    """로컬 SQLite 체크포인터 (4번 문서 3장, #10). 스레드 ID 규칙 posting:{id} · mail:{message_id} · prep:{id}."""
+    import sqlite3
+
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    path = settings.path(settings.checkpoint_file)
+    key = str(path)
+    if key not in _savers:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        saver = SqliteSaver(sqlite3.connect(key, check_same_thread=False))
+        saver.setup()
+        _savers[key] = saver
+    return _savers[key]
+
+
+def get_agent(settings: Settings):
     from server.agents.factory import build_agent
 
     key = id(settings)
     if key not in _agents:
-        _agents[key] = build_agent(settings, checkpointer=InMemorySaver())  # SQLite 저장은 #10
+        _agents[key] = build_agent(settings, checkpointer=get_checkpointer(settings))
     return _agents[key]
 
 
@@ -66,7 +93,7 @@ def judge_posting(posting_id: str, settings: Settings, *, force_llm: bool = Fals
         state = get_agent(settings).invoke(
             {"messages": [{"role": "user", "content": task_message(posting_id, remaining)}]},
             config={
-                "configurable": {"thread_id": f"posting:{posting_id}"},
+                "configurable": {"thread_id": thread_id("judge", posting_id)},
                 "callbacks": [UsageCallback("other", AGENT_TASKS)],
                 "metadata": {"task": "judge", "posting_id": posting_id},
                 "recursion_limit": 50,

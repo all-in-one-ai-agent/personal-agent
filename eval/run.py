@@ -6,6 +6,7 @@
     python eval/run.py --set apply --ids p01,r02   # 사람인 즉시지원 (#7, eval/apply_eval.py)
     python eval/run.py --set mail --ids m04,m05    # 메일 (#8, eval/mail_eval.py)
     python eval/run.py --set external --model haiku --ids e01,e04   # 외부 지원 (#9, eval/external_eval.py)
+    python eval/run.py --set prep --ids m04,m11    # 면접 준비 (#10, eval/prep_eval.py)
 
 임시 DB 스키마에 골든셋 공고를 넣고, 규칙 판정 → judge 에이전트를 돌린 뒤 스키마를 지운다.
 키워드 정답률을 30건 전부로 재려고 기본은 규칙에서 제외된 공고도 judge에 보낸다 (--flow면 실제 흐름대로).
@@ -134,7 +135,7 @@ def summarize(rows: list[dict], settings) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="judge", choices=["judge", "apply", "mail", "external"])
+    ap.add_argument("--set", default="judge", choices=["judge", "apply", "mail", "external", "prep"])
     ap.add_argument("--config", default="config.demo.yaml")
     ap.add_argument("--ids", help="골든셋 ID 쉼표 목록 (예: p01,p21)")
     ap.add_argument("--limit", type=int)
@@ -151,6 +152,8 @@ def main() -> int:
         return main_mail(args, out)
     if args.set == "external":
         return main_external(args, out)
+    if args.set == "prep":
+        return main_prep(args, out)
 
     result = run_judge(args)
     path = out / f"judge_{datetime.now():%Y%m%d_%H%M}.json"
@@ -223,6 +226,24 @@ def main_external(args, out: Path) -> int:
           f"브라우저 호출 평균 {result['avg_browser_calls']} 최대 {result['max_browser_calls']} · 최대 {result['max_seconds']}초")
     print(f"토큰 {result['tokens']} · 항목당 {result['tokens_per_item']} · 기록 개인 값 {result.get('trace_pii')}")
     print(f"저장: {path}")
+    return 0
+
+
+def main_prep(args, out: Path) -> int:
+    from eval.prep_eval import review_md, run_prep_eval
+
+    result = run_prep_eval(args)
+    stamp = f"{datetime.now():%Y%m%d_%H%M}"
+    path = out / f"prep_{stamp}.json"
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    (out / f"prep_review_{stamp}.md").write_text(review_md(result), encoding="utf-8")
+    for r in result["rows"]:
+        print(f"[{'O' if r['status'] == 'done' and r['plan_ok'] and not r['private_leak'] else 'X'}] {r['id']} {r['application']} "
+              f"({r['type']}) → {r['status']} · 질문 {r['questions']} {r['categories']} · 준비 필요 {r['needs_prep']} · "
+              f"버린 답 {r['dropped']} · 다시 쓰기 {r['rewrites']} · {r['seconds']}초 · 토큰 {r['tokens']}")
+    print(f"\n모델 {result['model']} · 저장 {result['done']}/{result['total']} · 질문 수 {result['questions_ok']} · "
+          f"유형별 구성 {result['plan_ok']} · 개인 값 노출 {result['private_leak']} · 항목당 토큰 {result['tokens_per_item']}")
+    print(f"저장: {path} · 사람 확인: prep_review_{stamp}.md")
     return 0
 
 

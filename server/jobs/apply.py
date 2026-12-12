@@ -16,7 +16,7 @@ from server.adapters.job_source import LayoutChanged, LoginRequired, SourceBlock
 from server.config import ROOT, Settings
 from server.db import repo
 from server.db.conn import connection
-from server.jobs.judge import _final_json, get_agent
+from server.jobs.judge import _final_json, get_agent, thread_id
 from server.tools import apply_tools
 from server.tools.apply_tools import ApplyRuntime, ApplySession
 from server.tracking.usage import AGENT_TASKS, UsageCallback
@@ -128,7 +128,7 @@ def apply_posting(posting_id: str, rt: ApplyRuntime) -> dict:
             agent = get_agent(settings)
             state = agent.invoke(
                 {"messages": [{"role": "user", "content": task_message(posting_id)}]},
-                config={"configurable": {"thread_id": f"posting:{posting_id}"},
+                config={"configurable": {"thread_id": thread_id("apply", posting_id)},
                         "callbacks": [UsageCallback("other", AGENT_TASKS)], "recursion_limit": 80},
             )
             out["by"], out["agent"] = "agent", _final_json(state)

@@ -27,6 +27,10 @@ class Limits(BaseModel):
     approval_wait_minutes: int = 5
     mail_poll_minutes: int = 10
     interview_minutes: int = 60        # 메일에 끝 시각이 없을 때 면접 길이 (충돌 판정용, #8)
+    prep_model_calls: int = 12         # 면접 준비 서브에이전트 (#10)
+    prep_questions: int = 10           # 예상 질문 수 (F-27)
+    llm_retries: int = 1               # 판정 · 메일 · 면접 준비 LLM 오류 재시도 (N-12). 제출 단계는 재시도 안 함
+    apply_per_cycle: int = 20          # 공고 처리 1회차에 지원하는 최대 건수 (#10)
 
 
 class DB(BaseModel):
@@ -54,6 +58,14 @@ class Settings(BaseModel):
     documents: dict = Field(default_factory=dict)
     mail_replay_dir: str = "test_data/mail"   # ReplayMailSource 메일 파일 폴더 (#8)
     answers_dir: str = "answers"     # 검증된 서술형 답 로컬 저장 (git 제외)
+    prep_dir: str = "prep"           # 면접 준비 문서 로컬 저장 (git 제외, #10)
+    checkpoint_file: str = "checkpoints.sqlite"   # LangGraph 체크포인터 (git 제외, #10)
+    server_host: str = "127.0.0.1"   # 앱 서버는 로컬에서만 연다 (#10)
+    server_port: int = 8765
+
+    def path(self, value: str) -> Path:
+        q = Path(value)
+        return q if q.is_absolute() else ROOT / q
 
     def profile_values(self) -> dict:
         """개인 값. 코드만 쓴다. LLM에 넘기지 않는다 (F-33)."""

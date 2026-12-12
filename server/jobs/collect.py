@@ -17,6 +17,8 @@ from server.jobs.rule_judge import rule_judge
 from server.tracking.tools import tracked
 
 STAGE_BY_VERDICT = {"excluded": "excluded", "ambiguous": "ambiguous", "pass": "passed"}
+# 실행 기록의 통제 반응 (2번 문서 7장): 제외는 알리지 않고(침묵), 애매는 20:00 묶음으로 미룬다(보류). 통과는 지원 단계에서 정함
+CONTROL_BY_VERDICT = {"excluded": "silent", "ambiguous": "hold"}
 
 
 def _sido(text: str | None) -> str:
@@ -154,5 +156,5 @@ def judge_posting_by_rules(posting_id: str) -> dict:
         if r["verdict"]:
             repo.save_judgment(conn, posting_id, criteria["version"], r["verdict"], "rule", r["items"])
             repo.set_posting_stage(conn, posting_id, STAGE_BY_VERDICT[r["verdict"]])
-    return ok({"verdict": r["verdict"], "remaining": r["remaining"],
+    return ok({"verdict": r["verdict"], "control": CONTROL_BY_VERDICT.get(r["verdict"]), "remaining": r["remaining"],
                "items": [{k: i[k] for k in ("criterion", "result", "reason")} for i in r["items"]]})

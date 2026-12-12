@@ -58,11 +58,34 @@ python eval/run.py --set apply               # 사람인 즉시지원 9건 (로�
 python eval/run.py --set mail                # 메일 25통 재생 (분류 · 지원 연결 · 면접 · 캘린더 · 회신 승인) → mail_*.json
 python eval/run.py --set external            # 외부 지원 10건 (가상 회사 사이트 A · B · C형, 로컬에만 제출) → external_*.json
 python eval/run.py --set external --model sonnet --ids e03,e04   # 모델 비교
+python eval/run.py --set prep --ids m04,m11  # 면접 준비 (면접 유형별 질문 구성 · 근거 검사) → prep_*.json · prep_review_*.md
 ```
 
-## 재현 (심사용, 준비 중)
+## 서버 · CLI
 
-실제 사람인 · Gmail 계정 없이 테스트 채용 사이트와 테스트 메일 재생으로 전 흐름을 돌립니다. 설정은 `config.demo.yaml`, 가상 구직자와 테스트 데이터는 `test_data/`, 정답은 `golden/`에 있습니다. 실행 명령은 구현하면서 채웁니다.
+```bash
+python -m server.cli serve                   # 앱 서버 (127.0.0.1:8765, HTTP + WebSocket /ws) + 스케줄러
+python -m server.cli serve --no-scheduler    # 스케줄러 없이
+python -m server.cli collect                 # 수집 → 상세 · 판정 → 지원 한 회차
+python -m server.cli process --apply-limit 3 # 이미 모은 공고만 처리
+python -m server.cli mail                    # 메일 처리
+python -m server.cli prep                    # 면접 준비 문서 (prep/)
+python -m server.cli approvals               # 대기 중인 승인 요청
+python -m server.cli approve <승인 ID> approve|reject
+```
+
+앱 접속 토큰은 환경 변수 `AGENT_SERVER_TOKEN` 또는 처음 켤 때 만드는 `secrets/server_token`입니다. 스케줄: 수집 `collect_interval_min`(기본 90분), 메일 · 면접 준비 10분, 애매 공고 묶음 알림 20:00, 멈춤 기한 확인 10분, 마감 지난 공고 원문 정리 04:00.
+
+## 재현 (심사용)
+
+실제 사람인 · Gmail 계정 없이 테스트 채용 사이트와 테스트 메일 재생으로 전 흐름을 돌립니다. 설정은 `config.demo.yaml`, 가상 구직자와 테스트 데이터는 `test_data/`, 정답은 `golden/`에 있습니다.
+
+```bash
+python -m server.cli demo --config config.demo.yaml   # 공고 8건 · 메일 7통: 수집 → 판정 → 지원(승인 · 거절) → 메일 → 면접 준비 (Claude API 약 80만 토큰)
+python eval/export_runs.py --schema demo              # 통제 반응별 핵심 실행 기록 → eval_results/run_records_*.md
+```
+
+시연은 공유 DB의 `demo` 스키마를 새로 만들어 쓰고, 로컬 테스트 사이트에만 제출합니다.
 
 ## 개인정보
 
