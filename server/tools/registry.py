@@ -1,6 +1,7 @@
 """에이전트에 노출하는 도구 (3번 문서 2장, 5번 문서 7장 설명문).
 
-구현된 도구: get_posting · get_criteria · record_judgment (#6), 서류 · 사람인 지원 8개 (#7), 메일 · 일정 7개 (#8), 외부 지원 8개 (#9).
+구현된 도구: get_posting · get_criteria · record_judgment (#6), 서류 · 사람인 지원 8개 (#7), 메일 · 일정 7개 (#8),
+외부 지원 8개 (#9), 면접 준비 2개 (#10).
 나머지는 NOT_IMPLEMENTED를 돌려준다.
 docstring이 곧 LLM이 보는 도구 설명이다. 바꾸면 5번 문서 7장도 같이 고친다.
 외부 영향 도구(submit_application · submit_external · create_calendar_event · send_reply)는
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 from langchain_core.tools import tool
 
-from server.tools import apply_tools, external_tools, judge_tools, mail_tools
+from server.tools import apply_tools, external_tools, judge_tools, mail_tools, prep_tools
 from server.tracking.tools import tracked
 
 
@@ -218,9 +219,21 @@ def create_calendar_event(interview_id: str) -> dict:
 
 
 @tool
-def write_prep_doc(application_id: str, content: str) -> dict:
-    """면접 준비 문서를 로컬 파일로 저장한다."""
-    return _todo("write_prep_doc")
+@tracked("prep")
+def get_interview(interview_id: str) -> dict:
+    """면접 정보(회사 · 공고 · 일시 · 유형)와 질문 구성(question_plan: 분류별 질문 수), 제출한 이력서 파일을 본다. 처음에 한 번."""
+    return prep_tools.get_interview(interview_id)
+
+
+@tool
+@tracked("prep")
+def write_prep_doc(interview_id: str, summary: str, questions: list[dict]) -> dict:
+    """면접 준비 문서를 저장한다. summary = 공고에 있는 것만으로 회사 · 직무 요약 2~3문장.
+    questions = [{question, category(직무 · 경험 · 인성 · 회사), answer, sources}] 정확히 get_interview의 questions개.
+    answer는 서류에 있는 경험만으로 쓴 답변 뼈대이고 sources에 근거(예: resume_data.md#프로젝트)를 적는다.
+    근거가 없으면 answer를 "준비 필요: 서류에 관련 경험 없음", sources는 빈 목록으로.
+    UNSUPPORTED가 오면 막힌 문장만 고쳐 한 번 더. 두 번째에 막힌 답은 코드가 '준비 필요'로 바꿔 저장한다."""
+    return prep_tools.write_prep_doc(interview_id, summary, questions)
 
 
 @tool
@@ -240,7 +253,7 @@ TOOLSETS = {
                        browser_select, browser_check, browser_upload, submit_external],
     "mail": [get_email, find_application, classify_email, save_interview, calendar_find_conflicts,
              create_calendar_event, send_reply],
-    "interview_prep": [get_posting, read_document, write_prep_doc],
+    "interview_prep": [get_interview, get_posting, list_documents, read_document, write_prep_doc],
 }
 BROWSER_TOOLS = ["page_snapshot", "browser_click", "browser_type", "browser_select", "browser_check",
                  "browser_upload", "submit_external"]

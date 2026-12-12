@@ -37,7 +37,8 @@ def _usage_of(response: LLMResult) -> list[tuple[str, int, int]]:
 
 # 에이전트 이름(lc_agent_name) → llm_usage.task. 메인과 서브에이전트 토큰을 나눠 센다
 AGENT_TASKS = {"job_assistant": "main", "judge": "judge", "apply": "write_answer",
-               "external_apply": "external_apply", "mail": "mail_classify"}
+               "external_apply": "external_apply", "mail": "mail_classify",
+               "interview_prep": "interview_prep"}
 
 
 class UsageCallback(BaseCallbackHandler):

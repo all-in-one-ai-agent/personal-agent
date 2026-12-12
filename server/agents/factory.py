@@ -1,4 +1,4 @@
-"""메인 에이전트 + 서브에이전트 4개 조립 (4번 문서 1장).
+"""메인 에이전트 + 서브에이전트 5개 조립 (4번 문서 1장).
 
 12/10 Claude API 진단에서 확인한 두 가지를 기본으로 넣었다.
 - 서브에이전트는 자기 recursion_limit(9,999)가 부모 설정보다 우선한다 → 모든 서브에이전트에 호출 상한 미들웨어를 건다
@@ -40,7 +40,7 @@ def register_profile() -> None:
 
 def load_prompt(name: str, settings: Settings) -> str:
     parts = [(PROMPTS / "common.md").read_text(encoding="utf-8")]
-    if name in ("apply", "external_apply"):
+    if name in ("apply", "external_apply", "interview_prep"):
         style = {"tone": "존댓말", "max_chars": 500} | settings.writing_style
         rules = (PROMPTS / "writing_rules.md").read_text(encoding="utf-8")
         parts.append(rules.replace("{tone}", str(style["tone"])).replace("{max_chars}", str(style["max_chars"])))
@@ -48,10 +48,10 @@ def load_prompt(name: str, settings: Settings) -> str:
     return "\n\n".join(parts)
 
 
-def make_model(model: str, max_tokens: int = 2048):
+def make_model(model: str, max_tokens: int = 2048, timeout: int = 60):
     from langchain_anthropic import ChatAnthropic
     return ChatAnthropic(model=model, api_key=os.environ.get("ANTHROPIC_API_KEY") or "missing",
-                         max_tokens=max_tokens, timeout=60, max_retries=1)
+                         max_tokens=max_tokens, timeout=timeout, max_retries=1)
 
 
 def limits_for(calls: int, extra: list | None = None) -> list:
@@ -74,6 +74,8 @@ def build_subagents(settings: Settings) -> list[dict]:
          m.browser, lim.browser_calls_per_posting, browser_caps),
         ("mail", "지원 관련 메일 한 통을 분류하고, 지원 기록에 연결하고, 면접이면 일정을 등록한다.",
          m.light, lim.mail_model_calls, None),
+        ("interview_prep", "면접 한 건의 예상 질문과 답변 뼈대 문서를 공고 · 서류 근거로 만든다. 면접 준비 작업에만 쓴다.",
+         m.writer, lim.prep_model_calls, None),
     ]
     subs = []
     for name, desc, model, calls, extra in specs:
@@ -82,7 +84,7 @@ def build_subagents(settings: Settings) -> list[dict]:
             "description": desc,
             "system_prompt": load_prompt(name, settings),
             "tools": TOOLSETS[name],
-            "model": make_model(model),
+            "model": make_model(model, max_tokens=8192, timeout=180) if name == "interview_prep" else make_model(model),
             "middleware": limits_for(calls, extra),
             # response_format 쓰지 않음 (AGENTS.md 2-7)
         })

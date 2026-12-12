@@ -14,7 +14,7 @@ from typing import Any
 from server.db import repo
 from server.db.conn import connection
 from server.db.repo import err, ok
-from server.jobs.collect import STAGE_BY_VERDICT, posting_rule_input
+from server.jobs.collect import CONTROL_BY_VERDICT, STAGE_BY_VERDICT, posting_rule_input
 from server.jobs.parse import strip_platform_text
 from server.jobs.rule_judge import LLM_CRITERIA, overall, rule_judge
 
@@ -99,4 +99,4 @@ def record_judgment(posting_id: str, items: list[dict[str, Any]]) -> dict:
         verdict = overall([i["result"] for i in all_items])
         repo.save_judgment(conn, posting_id, criteria["version"], verdict, "llm", all_items, model=current_model.get())
         repo.set_posting_stage(conn, posting_id, STAGE_BY_VERDICT[verdict])
-    return ok({"verdict": verdict, "downgraded": downgraded, "ignored": ignored})
+    return ok({"verdict": verdict, "control": CONTROL_BY_VERDICT.get(verdict), "downgraded": downgraded, "ignored": ignored})

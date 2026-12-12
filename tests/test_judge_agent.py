@@ -13,7 +13,7 @@ from server.config import load_settings
 def test_main_agent_has_no_general_purpose_subagent():
     agent = build_agent(load_settings("config.demo.yaml"))
     desc = agent.nodes["tools"].bound.tools_by_name["task"].description
-    assert re.findall(r"^- ([\w-]+):", desc, re.M) == ["judge", "apply", "external_apply", "mail"]
+    assert re.findall(r"^- ([\w-]+):", desc, re.M) == ["judge", "apply", "external_apply", "mail", "interview_prep"]
 
 
 @pytest.fixture(scope="module")

@@ -15,7 +15,7 @@ from typing import Any
 from server.config import Settings
 from server.db import repo
 from server.db.conn import connection
-from server.jobs.judge import _final_json, get_agent
+from server.jobs.judge import _final_json, get_agent, thread_id
 from server.tools import mail_tools
 from server.tools.mail_tools import MailRuntime, kst_text
 from server.tracking.usage import AGENT_TASKS, UsageCallback
@@ -81,7 +81,7 @@ def process_email(message_id: str, rt: MailRuntime) -> dict:
         agent = get_agent(rt.settings)
         state = agent.invoke(
             {"messages": [{"role": "user", "content": task_message(m)}]},
-            config={"configurable": {"thread_id": f"mail:{message_id}"},
+            config={"configurable": {"thread_id": thread_id("mail", message_id)},
                     "callbacks": [UsageCallback("other", AGENT_TASKS)], "recursion_limit": 60},
         )
         out["by"], out["agent"] = "agent", _final_json(state)

@@ -9,6 +9,7 @@ checkpoints.sqlite*
 live_data/
 eval_results/
 answers/
+prep/
 docs_private/
 
 # 빌드 · 캐시

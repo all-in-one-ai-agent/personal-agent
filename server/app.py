@@ -1,0 +1,208 @@
+"""에이전트 서버: FastAPI + WebSocket (2번 문서 7장 · 4번 문서 1장, #10).
+
+    python -m server.cli serve --config config.demo.yaml
+
+- 127.0.0.1에서만 연다. 앱은 DB · LLM 키 없이 이 서버만 통한다
+- 접속 토큰: 환경변수 AGENT_SERVER_TOKEN, 없으면 secrets/server_token 파일을 만들어 쓴다 (앱이 그 파일을 읽는다)
+- 이벤트는 DB를 1초마다 보고 만든다 (server/events.py). 그래서 CLI가 돌린 작업도 앱에 보인다
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import secrets
+from contextlib import asynccontextmanager
+from typing import Any
+
+from fastapi import FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
+
+from server import approvals, presence
+from server.config import ROOT, Settings
+from server.core import Core
+from server.db import repo
+from server.db.conn import connection
+from server.events import EventFeed, message
+
+log = logging.getLogger(__name__)
+
+
+def server_token() -> str:
+    tok = os.environ.get("AGENT_SERVER_TOKEN", "").strip()
+    if tok:
+        return tok
+    path = ROOT / "secrets" / "server_token"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(secrets.token_urlsafe(24), encoding="utf-8")
+    return path.read_text(encoding="utf-8").strip()
+
+
+def _jsonable(v: Any) -> Any:
+    if isinstance(v, dict):
+        return {k: _jsonable(x) for k, x in v.items()}
+    if isinstance(v, list | tuple):
+        return [_jsonable(x) for x in v]
+    if hasattr(v, "isoformat"):
+        return v.isoformat()
+    if v is None or isinstance(v, int | float | bool | str):
+        return v
+    return str(v)
+
+
+def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool = True, poll_sec: float = 1.0) -> FastAPI:
+    token = server_token()
+    clients: set[WebSocket] = set()
+    state: dict[str, Any] = {}
+
+    async def broadcast(msg: dict) -> None:
+        for ws in list(clients):
+            try:
+                await ws.send_json(_jsonable(msg))
+            except Exception:  # noqa: BLE001
+                clients.discard(ws)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        from server.jobs.process import recover
+
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+
+        def notify(kind: str, data: dict) -> None:  # 작업 스레드 → 이벤트 루프
+            loop.call_soon_threadsafe(queue.put_nowait, message(kind, data, data.get("run_id")))
+
+        state["recovered"] = await run_in_threadpool(recover)
+        c = core or Core(settings)
+        c.notify = notify
+        if c.browser is None:
+            await run_in_threadpool(c.open)
+        state["core"] = c
+        feed = await run_in_threadpool(EventFeed)
+        sch = None
+        if scheduler:
+            from server.scheduler import build_scheduler
+
+            sch = build_scheduler(c)
+            sch.start()
+
+        async def pump():
+            while True:
+                try:
+                    for msg in await run_in_threadpool(feed.poll):
+                        await broadcast(msg)
+                    while not queue.empty():
+                        await broadcast(queue.get_nowait())
+                except Exception:  # noqa: BLE001
+                    log.exception("이벤트 피드 오류")
+                await asyncio.sleep(poll_sec)
+
+        task = asyncio.create_task(pump())
+        try:
+            yield
+        finally:
+            task.cancel()
+            if sch:
+                sch.shutdown(wait=False)
+            if core is None:
+                await run_in_threadpool(c.close)
+
+    app = FastAPI(title="취업 비서 에이전트 서버", lifespan=lifespan)
+
+    def check(auth: str | None) -> None:
+        if not auth or not secrets.compare_digest(auth.removeprefix("Bearer ").strip(), token):
+            raise HTTPException(401, "토큰이 맞지 않음")
+
+    @app.get("/health")
+    def health() -> dict:
+        return {"ok": True, "recovered": _jsonable(state.get("recovered"))}
+
+    @app.get("/api/board")
+    def board(authorization: str | None = Header(None)) -> dict:
+        """판정 보드 (F-30): 단계별 건수 · 공고 카드 · 승인 대기."""
+        check(authorization)
+        with connection() as conn:
+            counts = {r["stage"]: r["n"] for r in repo._all(conn, "select stage, count(*) as n from postings group by stage")}
+            cards = repo._all(conn, """select p.id, p.company, p.title, p.stage, p.deadline, p.apply_method,
+                                         j.verdict, j.decided_by, a.submit_status, a.submit_reason
+                                       from postings p
+                                       left join lateral (select verdict, decided_by from judgments where posting_id = p.id
+                                                          order by created_at desc limit 1) j on true
+                                       left join applications a on a.posting_id = p.id
+                                       order by p.deadline asc nulls last, p.collected_at desc limit 300""")
+            pending = repo.list_pending_approvals(conn)
+            st = repo.get_app_settings(conn)
+        return _jsonable({"counts": counts, "cards": cards, "approvals": pending,
+                          "run_state": st["run_state"], "paused_until": st["paused_until"]})
+
+    @app.get("/api/runs")
+    def runs(authorization: str | None = Header(None), limit: int = 30) -> dict:
+        check(authorization)
+        with connection() as conn:
+            rows = repo._all(conn, "select * from runs order by started_at desc limit %s", (limit,))
+        return _jsonable({"runs": rows})
+
+    @app.get("/api/runs/{run_id}/events")
+    def run_events(run_id: str, authorization: str | None = Header(None)) -> dict:
+        """실행 기록 (F-31): 시간순 단계 · 도구 · 결과 · 통제 반응 + 토큰."""
+        check(authorization)
+        with connection() as conn:
+            events = repo._all(conn, """select e.id, e.ts, e.step, e.tool, e.input_summary, e.result, e.control,
+                                          e.posting_id, p.company, p.title from run_events e
+                                        left join postings p on p.id = e.posting_id where e.run_id = %s order by e.id""", (run_id,))
+            usage = repo.usage_by_task(conn, run_id)
+        return _jsonable({"events": events, "usage": usage})
+
+    async def handle(ws: WebSocket, msg: dict) -> dict:
+        kind, data = msg.get("type"), msg.get("data") or {}
+        c: Core = state["core"]
+        if kind == "presence.active":
+            presence.touch()
+            return {"ok": True}
+        if kind == "approval.decide":
+            r = await run_in_threadpool(approvals.decide, data["approval_id"], data["decision"], data.get("note"), data.get("days"))
+            if r.get("requeue"):
+                asyncio.get_running_loop().run_in_executor(None, c.process, "manual")
+            return {"ok": True, "data": r}
+        if kind == "run.trigger":
+            job = {"collect": c.collect, "mail": c.mail, "process": c.process, "prep": c.prep, "all": c.all}.get(data.get("kind"))
+            if not job:
+                return {"ok": False, "error": "kind는 collect · mail · process · prep · all"}
+            asyncio.get_running_loop().run_in_executor(None, job, "manual")
+            return {"ok": True, "data": {"started": data.get("kind")}}
+        if kind == "criteria.save":
+            with connection() as conn:  # 칸 이름은 표에 있는 것만 (SQL에 이름이 들어가므로)
+                cols = {r[0] for r in conn.execute("""select column_name from information_schema.columns
+                                                      where table_schema = current_schema() and table_name = 'criteria'""")}
+                bad = set(data) - (cols - {"version", "is_active", "created_at"})
+                if bad:
+                    return {"ok": False, "error": f"모르는 조건 칸: {sorted(bad)}"}
+                row = repo.save_criteria(conn, **data)
+            return {"ok": True, "data": {"version": row["version"]}}
+        return {"ok": False, "error": f"모르는 명령: {kind}"}
+
+    @app.websocket("/ws")
+    async def ws_endpoint(ws: WebSocket, token_q: str = Query("", alias="token")):
+        if not secrets.compare_digest(token_q, token):
+            await ws.close(code=4401)
+            return
+        await ws.accept()
+        clients.add(ws)
+        st = await run_in_threadpool(state["core"].run_state)
+        await ws.send_json(_jsonable(message("run_state.changed", st)))
+        try:
+            while True:
+                msg = await ws.receive_json()
+                try:
+                    reply = await handle(ws, msg)
+                except (KeyError, ValueError) as e:
+                    reply = {"ok": False, "error": str(e)}
+                await ws.send_json(_jsonable({"type": "reply", "ts": None, "run_id": None,
+                                              "data": {"for": msg.get("type"), "id": msg.get("id"), **reply}}))
+        except WebSocketDisconnect:
+            pass
+        finally:
+            clients.discard(ws)
+
+    return app

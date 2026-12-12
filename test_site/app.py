@@ -31,6 +31,7 @@ class SiteConfig:
     login_id: str = "gasang"
     login_password: str = "test-site-only"
     user_name: str = "가상구직자"
+    only_postings: tuple[str, ...] = ()  # 시연용: 이 골든 공고(p01 등)와 광고만 목록에 둔다. 비면 전부 (#10)
 
 
 @dataclass
@@ -43,6 +44,8 @@ class SiteState:
 def create_app(config: SiteConfig | None = None) -> FastAPI:
     cfg = config or SiteConfig()
     data = load_site_data(cfg.data_dir)
+    if cfg.only_postings:
+        data.postings = [p for p in data.postings if p.kind == "ad" or p.golden_id in cfg.only_postings]
     records = Records(cfg.state_dir)
     state = SiteState()
     templates = Jinja2Templates(directory=str(HERE / "templates"))

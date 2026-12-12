@@ -23,7 +23,7 @@ def test_profile_keys_have_no_values():
 
 def test_every_subagent_has_call_limits_and_no_response_format():
     subs = build_subagents(demo())
-    assert {s["name"] for s in subs} == {"judge", "apply", "external_apply", "mail"}
+    assert {s["name"] for s in subs} == {"judge", "apply", "external_apply", "mail", "interview_prep"}
     for s in subs:
         assert any(isinstance(m, ModelCallLimitMiddleware) for m in s["middleware"]), s["name"]
         assert "response_format" not in s
