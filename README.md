@@ -37,6 +37,8 @@ DB는 Supabase Postgres입니다. `DATABASE_URL`에는 대시보드 Connect → 
 python -m server.db.migrate
 ```
 
+재현용 지원 조건(`test_data/persona/criteria.yaml`)은 `python -m server.jobs.seed --config config.demo.yaml`로 DB에 넣습니다.
+
 `DATABASE_URL`이 있으면 `pytest`가 임시 스키마를 만들어 DB 테스트를 돌리고 지웁니다. 없으면 DB 테스트는 건너뜁니다.
 
 ## 확인

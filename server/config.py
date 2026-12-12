@@ -44,6 +44,7 @@ class Settings(BaseModel):
     db: DB = Field(default_factory=DB)
     writing_style: dict = Field(default_factory=dict)
     browser_profile_dir: str = "./browser_profile"
+    test_site_url: str = "http://127.0.0.1:8800"   # python -m test_site 기본 주소
     profile: dict = Field(default_factory=dict)
     profile_file: str | None = None
     answers: dict = Field(default_factory=dict)

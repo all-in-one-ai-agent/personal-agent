@@ -4,7 +4,7 @@
 !.env.example
 config.yaml
 secrets/
-browser_profile/
+browser_profile*/
 checkpoints.sqlite*
 live_data/
 eval_results/
