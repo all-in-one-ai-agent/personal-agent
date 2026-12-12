@@ -4,6 +4,7 @@
     python eval/run.py --set judge --ids p01,p21   # 일부만
     python eval/run.py --set judge --limit 3
     python eval/run.py --set apply --ids p01,r02   # 사람인 즉시지원 (#7, eval/apply_eval.py)
+    python eval/run.py --set mail --ids m04,m05    # 메일 (#8, eval/mail_eval.py)
 
 임시 DB 스키마에 골든셋 공고를 넣고, 규칙 판정 → judge 에이전트를 돌린 뒤 스키마를 지운다.
 키워드 정답률을 30건 전부로 재려고 기본은 규칙에서 제외된 공고도 judge에 보낸다 (--flow면 실제 흐름대로).
@@ -132,7 +133,7 @@ def summarize(rows: list[dict], settings) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="judge", choices=["judge", "apply"])
+    ap.add_argument("--set", default="judge", choices=["judge", "apply", "mail"])
     ap.add_argument("--config", default="config.demo.yaml")
     ap.add_argument("--ids", help="골든셋 ID 쉼표 목록 (예: p01,p21)")
     ap.add_argument("--limit", type=int)
@@ -143,6 +144,8 @@ def main() -> int:
     out.mkdir(exist_ok=True)
     if args.set == "apply":
         return main_apply(args, out)
+    if args.set == "mail":
+        return main_mail(args, out)
 
     result = run_judge(args)
     path = out / f"judge_{datetime.now():%Y%m%d_%H%M}.json"
@@ -172,6 +175,28 @@ def main_apply(args, out: Path) -> int:
     print(f"\n이력서 {ra['hit']}/{ra['total']} · 서술형 자동 통과 {aa['hit']}/{aa['total']} · 상태 {result['status_counts']}")
     print(f"사이트 확인 {result['site_checks']} · 홈페이지 지원이라 뺀 공고 {result['skipped_homepage']}")
     print(f"토큰 {result['tokens']} · 공고당 {result['tokens_per_posting']}")
+    print(f"저장: {path}")
+    return 0
+
+
+def main_mail(args, out: Path) -> int:
+    from eval.mail_eval import run_mail
+
+    result = run_mail(args)
+    path = out / f"mail_{datetime.now():%Y%m%d_%H%M}.json"
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    for x in result["items"]:
+        flags = "".join("O" if x.get(k, True) else "X" for k in ("category_ok", "application_ok", "control_ok"))
+        iv = x.get("interview") or {}
+        print(f"[{flags}] {x['message_id']} {x['subject'][:30]} → {x['category']} (정답 {x['gold_category']}) "
+              f"지원 {x['application']}/{x['gold_application']} 일시 {iv.get('starts_at')}/{iv.get('gold_starts_at')} "
+              f"통제 {x.get('control')}/{x.get('gold_control')} {x['approvals']}")
+    keys = ["category", "application", "code_filter", "needs_reply", "control", "interview_starts", "interview_location",
+            "interview_reply_due"]
+    print("\n" + " · ".join(f"{k} {result[k]['hit']}/{result[k]['total']}" for k in keys))
+    print(f"최종 합격 오판 {result['offer_false_positive']} · offer_decision {result['offer_decisions']}건 · "
+          f"연결 없는 메일 회신 {result['reply_to_unlinked']} · 실패 {result['failed']}")
+    print(f"토큰 {result['tokens']} · LLM 메일당 {result['tokens_per_llm_mail']}")
     print(f"저장: {path}")
     return 0
 

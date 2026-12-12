@@ -1,6 +1,7 @@
 """에이전트에 노출하는 도구 (3번 문서 2장, 5번 문서 7장 설명문).
 
-구현된 도구: get_posting · get_criteria · record_judgment (#6), 서류 · 사람인 지원 8개 (#7). 나머지는 NOT_IMPLEMENTED를 돌려준다.
+구현된 도구: get_posting · get_criteria · record_judgment (#6), 서류 · 사람인 지원 8개 (#7), 메일 · 일정 7개 (#8).
+나머지는 NOT_IMPLEMENTED를 돌려준다.
 docstring이 곧 LLM이 보는 도구 설명이다. 바꾸면 5번 문서 7장도 같이 고친다.
 외부 영향 도구(submit_application · submit_external · create_calendar_event · send_reply)는
 구현할 때 첫 줄에서 server.control.gate.control_gate를 반드시 부른다 (N-03).
@@ -9,7 +10,7 @@ from __future__ import annotations
 
 from langchain_core.tools import tool
 
-from server.tools import apply_tools, judge_tools
+from server.tools import apply_tools, judge_tools, mail_tools
 from server.tracking.tools import tracked
 
 
@@ -156,40 +157,50 @@ def submit_external(posting_id: str, ref: str) -> dict:
 
 # ---------------------------------------------------------------- 메일 · 일정
 @tool
+@tracked("mail")
 def get_email(message_id: str) -> dict:
-    """메일 제목 · 보낸 사람 · 본문을 읽는다."""
-    return _todo("get_email")
+    """메일 제목 · 보낸 사람 · 받은 시각(KST, 요일) · 본문을 읽는다. 이름 · 연락처는 [profile.키]로 가려져 있다."""
+    return mail_tools.get_email(message_id)
 
 
 @tool
-def find_application(company: str, title: str | None = None) -> dict:
-    """회사명 · 직무로 지원 기록 후보를 찾는다."""
-    return _todo("find_application")
+@tracked("mail")
+def find_application(company: str, title: str | None = None, message_id: str | None = None) -> dict:
+    """회사명(필수) · 직무 · 메일 ID로 지원 기록 후보를 찾는다. recommended가 있으면 그 지원에 연결한다.
+    회사명이 영문이라 안 맞아도 메일 ID를 주면 같은 발신 도메인으로 찾는다."""
+    return mail_tools.find_application(company, title, message_id)
 
 
 @tool
+@tracked("mail")
 def classify_email(message_id: str, category: str, summary: str, application_id: str | None = None,
-                   final_offer: bool = False) -> dict:
-    """분류 · 연결 지원 · 요약 · 최종 합격 여부를 저장한다. 메일당 한 번."""
-    return _todo("classify_email")
+                   final_offer: bool = False, needs_reply: bool = False) -> dict:
+    """분류 · 연결 지원 · 요약 한 문장 · 최종 합격 여부 · 회신 필요 여부를 저장한다. 메일당 한 번.
+    category: interview · pass · reject · receipt · ad · unrelated · unclear. application_id는 find_application 후보에서만."""
+    return mail_tools.classify_email(message_id, category, summary, application_id, final_offer, needs_reply)
 
 
 @tool
+@tracked("schedule")
 def save_interview(email_id: str, fields: dict, evidence: str) -> dict:
-    """면접 정보와 근거 문장을 저장한다. 확실하지 않은 값은 비워 둔다."""
-    return _todo("save_interview")
+    """면접 정보와 근거 문장(메일 원문 그대로)을 저장한다. email_id는 메일 ID.
+    fields: {starts_at: ISO 시각(+09:00) 또는 null, is_online, location, interview_type, reply_due: YYYY-MM-DD}.
+    확실하지 않은 값은 null. 일시가 비면 코드가 사용자에게 일시를 묻는다."""
+    return mail_tools.save_interview(email_id, fields, evidence)
 
 
 @tool
+@tracked("schedule")
 def calendar_find_conflicts(start: str, end: str) -> dict:
-    """그 시간의 기존 일정을 확인한다. 등록 전에 반드시."""
-    return _todo("calendar_find_conflicts")
+    """그 시간(ISO 시각)의 기존 일정을 확인한다. 등록 전에 반드시."""
+    return mail_tools.calendar_find_conflicts(start, end)
 
 
 @tool
+@tracked("schedule")
 def create_calendar_event(interview_id: str) -> dict:
-    """면접을 캘린더에 등록한다. 겹치면 승인 대기로 간다."""
-    return _todo("create_calendar_event")
+    """면접을 캘린더에 등록한다. 같은 지원의 면접 일정이 있으면 옮긴다. 겹치면 승인 대기로 간다."""
+    return mail_tools.create_calendar_event(interview_id)
 
 
 @tool
@@ -199,9 +210,10 @@ def write_prep_doc(application_id: str, content: str) -> dict:
 
 
 @tool
+@tracked("mail")
 def send_reply(email_id: str, draft: str) -> dict:
-    """회신 초안을 승인 대기열에 올린다. 승인 없이 발송되지 않는다."""
-    return _todo("send_reply")
+    """회신 초안을 승인 대기열에 올린다. 승인 없이 발송되지 않는다. 지원 기록에 연결된 메일에만."""
+    return mail_tools.send_reply(email_id, draft)
 
 
 TOOLSETS = {
@@ -213,7 +225,7 @@ TOOLSETS = {
                        draft_answers, page_snapshot, browser_click, list_profile_keys, browser_type,
                        browser_select, browser_check, browser_upload, submit_external, request_approval],
     "mail": [get_email, find_application, classify_email, save_interview, calendar_find_conflicts,
-             create_calendar_event, send_reply, request_approval],
+             create_calendar_event, send_reply],
     "interview_prep": [get_posting, read_document, write_prep_doc],
 }
 BROWSER_TOOLS = ["page_snapshot", "browser_click", "browser_type", "browser_select", "browser_check",
