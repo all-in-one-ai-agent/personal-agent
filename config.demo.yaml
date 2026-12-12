@@ -17,6 +17,7 @@ limits:
   browser_minutes_per_posting: 10
   approval_wait_minutes: 5
   mail_poll_minutes: 10
+  interview_minutes: 60       # 메일에 끝 시각이 없을 때 면접 길이 (일정 충돌 판정, #8)
 db:                           # Postgres 연결 풀 (#3). 연결은 .env DATABASE_URL (세션 풀러)
   pool_min: 1
   pool_max: 5

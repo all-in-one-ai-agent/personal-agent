@@ -26,6 +26,7 @@ class Limits(BaseModel):
     browser_minutes_per_posting: int = 10
     approval_wait_minutes: int = 5
     mail_poll_minutes: int = 10
+    interview_minutes: int = 60        # 메일에 끝 시각이 없을 때 면접 길이 (충돌 판정용, #8)
 
 
 class DB(BaseModel):
@@ -51,6 +52,7 @@ class Settings(BaseModel):
     answers_file: str | None = None
     criteria_file: str | None = None
     documents: dict = Field(default_factory=dict)
+    mail_replay_dir: str = "test_data/mail"   # ReplayMailSource 메일 파일 폴더 (#8)
     answers_dir: str = "answers"     # 검증된 서술형 답 로컬 저장 (git 제외)
 
     def profile_values(self) -> dict:
