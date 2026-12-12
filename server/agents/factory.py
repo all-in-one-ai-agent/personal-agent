@@ -16,6 +16,27 @@ from server.tools.registry import BROWSER_TOOLS, TOOLSETS
 
 PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 
+# Deep Agents 기본 도구 중 이 에이전트가 쓰지 않는 것. 도구 설명이 입력 토큰을 늘리고 상한 밖 경로가 된다
+UNUSED_HARNESS_TOOLS = frozenset({"write_todos", "delete", "ls", "read_file", "write_file", "edit_file", "glob", "grep", "execute"})
+_profile_registered = False
+
+
+def register_profile() -> None:
+    """Anthropic 모델용 하네스 프로필 (12/12, #6).
+    - 자동으로 붙는 general-purpose 서브에이전트를 끈다: 호출 상한이 없는 경로라서 (AGENTS.md 2-6)
+    - 파일 · 실행 · 할 일 도구를 뺀다: 서브에이전트 위임(task)과 우리 도구만 쓴다
+    """
+    global _profile_registered
+    if _profile_registered:
+        return
+    from deepagents import GeneralPurposeSubagentProfile, HarnessProfile, register_harness_profile
+
+    register_harness_profile("anthropic", HarnessProfile(
+        general_purpose_subagent=GeneralPurposeSubagentProfile(enabled=False),
+        excluded_tools=UNUSED_HARNESS_TOOLS,
+    ))
+    _profile_registered = True
+
 
 def load_prompt(name: str, settings: Settings) -> str:
     parts = [(PROMPTS / "common.md").read_text(encoding="utf-8")]
@@ -71,6 +92,8 @@ def build_subagents(settings: Settings) -> list[dict]:
 def build_agent(settings: Settings, checkpointer=None):
     """메인 에이전트. 작업 한 건 = 스레드 하나 (posting:{id} · mail:{message_id})."""
     from deepagents import create_deep_agent
+
+    register_profile()
     return create_deep_agent(
         model=make_model(settings.models.light),
         tools=TOOLSETS["main"],

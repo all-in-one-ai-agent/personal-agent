@@ -1,6 +1,6 @@
 """에이전트에 노출하는 도구 (3번 문서 2장, 5번 문서 7장 설명문).
 
-지금은 뼈대다: 모든 도구가 NOT_IMPLEMENTED를 돌려준다. 하나씩 구현하면서 바꾼다.
+구현된 도구: get_posting · get_criteria · record_judgment (#6). 나머지는 NOT_IMPLEMENTED를 돌려준다.
 docstring이 곧 LLM이 보는 도구 설명이다. 바꾸면 5번 문서 7장도 같이 고친다.
 외부 영향 도구(submit_application · submit_external · create_calendar_event · send_reply)는
 구현할 때 첫 줄에서 server.control.gate.control_gate를 반드시 부른다 (N-03).
@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from langchain_core.tools import tool
 
+from server.tools import judge_tools
+from server.tracking.tools import tracked
+
 
 def _todo(name: str) -> dict:
     return {"ok": False, "data": None, "error": {"code": "NOT_IMPLEMENTED", "message": f"{name} 미구현"}}
@@ -16,23 +19,26 @@ def _todo(name: str) -> dict:
 
 # ---------------------------------------------------------------- 판정
 @tool
+@tracked("judge")
 def get_posting(posting_id: str) -> dict:
     """공고 원문(제목 · 상세 요약 · 본문)을 읽는다.
     판정 · 이력서 선택 · 서술형 작성 전에 한 번 부른다. 같은 작업에서 두 번 부르지 않는다."""
-    return _todo("get_posting")
+    return judge_tools.get_posting(posting_id)
 
 
 @tool
+@tracked("judge")
 def get_criteria() -> dict:
     """사용자의 현재 지원 조건을 읽는다."""
-    return _todo("get_criteria")
+    return judge_tools.get_criteria()
 
 
 @tool
+@tracked("judge")
 def record_judgment(posting_id: str, items: list[dict]) -> dict:
     """조건별 판정을 저장한다. items: [{criterion, result(met|violated|unknown), reason, evidence_quote}].
     근거 문장은 원문 그대로. 전체 판정은 넣지 않는다(코드가 계산)."""
-    return _todo("record_judgment")
+    return judge_tools.record_judgment(posting_id, items)
 
 
 # ---------------------------------------------------------------- 서류 · 지원

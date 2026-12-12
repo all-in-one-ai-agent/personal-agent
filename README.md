@@ -48,6 +48,14 @@ python -m pytest -q      # 통제 함수 · 에이전트 조립 · 골든셋 형
 ruff check .
 ```
 
+골든셋 채점 (규칙 판정은 API 없이, 판정 에이전트는 Claude API를 부릅니다):
+
+```powershell
+python eval/score_rule_judge.py              # 규칙 조건 6개 × 30건
+python eval/run.py --set judge               # judge 에이전트 30건 → eval_results/judge_*.json
+python eval/run.py --set judge --ids p01,p21 # 일부만
+```
+
 ## 재현 (심사용, 준비 중)
 
 실제 사람인 · Gmail 계정 없이 테스트 채용 사이트와 테스트 메일 재생으로 전 흐름을 돌립니다. 설정은 `config.demo.yaml`, 가상 구직자와 테스트 데이터는 `test_data/`, 정답은 `golden/`에 있습니다. 실행 명령은 구현하면서 채웁니다.

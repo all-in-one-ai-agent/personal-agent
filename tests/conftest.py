@@ -5,14 +5,11 @@ import os
 import socket
 import threading
 import time
-import uuid
 from contextlib import contextmanager
 
 import httpx
-import psycopg
 import pytest
 import uvicorn
-from psycopg import sql
 
 from server.config import load_settings
 
@@ -26,22 +23,10 @@ def schema():
     """공유 Supabase DB를 더럽히지 않게 임시 스키마(test_xxxx)에 마이그레이션을 적용하고 끝나면 지운다."""
     if not DB_URL:
         pytest.skip("DATABASE_URL 없음")
-    from server.db.conn import close_pool, init_pool
-    from server.db.migrate import apply_migrations, migration_files
+    from server.db.testing import temp_schema
 
-    name = f"test_{uuid.uuid4().hex[:10]}"
-    with psycopg.connect(DB_URL, connect_timeout=15) as conn:
-        conn.execute(sql.SQL("create schema {}").format(sql.Identifier(name)))
-        conn.execute(sql.SQL("set search_path to {}, public").format(sql.Identifier(name)))
-        conn.commit()
-        assert apply_migrations(conn) == [f.name for f in migration_files()]
-    init_pool(DB_URL, min_size=1, max_size=3, search_path=name)
-    try:
+    with temp_schema(url=DB_URL) as name:
         yield name
-    finally:
-        close_pool()
-        with psycopg.connect(DB_URL, connect_timeout=15, autocommit=True) as conn:
-            conn.execute(sql.SQL("drop schema {} cascade").format(sql.Identifier(name)))
 
 
 def free_port() -> int:
