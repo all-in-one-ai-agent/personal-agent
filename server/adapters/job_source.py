@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 SessionStatus = Literal["ok", "login_required", "blocked"]
 
@@ -90,13 +90,25 @@ class JobSource(ABC):
     def fetch_detail(self, external_id: str) -> PostingDetail:
         """상세 요약 + 본문."""
 
-    def open_apply_form(self, external_id: str) -> Any:  # 이슈 #7
+    # 즉시지원 지원서 (#7, 3번 문서 5장). 브라우저 스레드에서만 부른다 (server/adapters/browser.py)
+    def open_apply_form(self, external_id: str) -> dict:
+        """지원서를 열고 칸 목록을 돌려준다. 제출하지 않는다."""
         raise NotImplementedError
 
-    def submit(self, external_id: str, form: Any) -> Any:  # 이슈 #7. control_gate를 거친 뒤에만
+    def form_snapshot(self) -> dict:
+        """열린 지원서의 칸 목록 {fields: [{ref, kind, label, ...}], attachments: [...]}."""
         raise NotImplementedError
 
-    def verify_applied(self, external_id: str) -> bool:  # 이슈 #7
+    def select_resume(self, title: str) -> str:
+        """'이력서 변경'으로 이력서를 다시 고른다. 처음 선택된 이력서는 믿지 않는다."""
+        raise NotImplementedError
+
+    def submit(self, answers: dict[str, str], consent_refs: list[str]) -> dict:
+        """검증된 답과 필수 동의만 넣고 제출한다. control_gate를 거친 뒤에만. 광고 · 동시지원 창은 닫는다."""
+        raise NotImplementedError
+
+    def verify_applied(self, external_id: str) -> bool:
+        """지원 현황 목록에 공고 번호가 있는지."""
         raise NotImplementedError
 
     def close(self) -> None:  # noqa: B027 (브라우저를 쓰지 않는 구현체는 할 일 없음)

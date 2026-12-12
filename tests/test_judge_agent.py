@@ -18,13 +18,12 @@ def test_main_agent_has_no_general_purpose_subagent():
 
 @pytest.fixture(scope="module")
 def posting(schema):
-    from eval.run import insert_golden_postings
     from server.db.conn import connection
-    from server.jobs.seed import load_criteria_file, seed_criteria
+    from server.jobs.seed import insert_test_postings, load_criteria_file, seed_criteria
 
     with connection() as conn:
         seed_criteria(conn, load_criteria_file("test_data/persona/criteria.yaml"))
-        return insert_golden_postings(conn, ["p01", "p03", "p23"])
+        return insert_test_postings(conn, ["p01", "p03", "p23"])
 
 
 def _judgment(pid):

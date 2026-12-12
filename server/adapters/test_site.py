@@ -4,8 +4,11 @@
 """
 from __future__ import annotations
 
+import hashlib
 import html as htmllib
+import json
 import re
+import threading
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
@@ -13,6 +16,7 @@ from server.adapters.job_source import (
     JobSource,
     LayoutChanged,
     ListItem,
+    LoginRequired,
     PostingDetail,
     PostingNotFound,
     SearchPage,
@@ -36,26 +40,25 @@ SUMMARY_KEYS = {
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 PAGE_SIZE = 100
 
-_playwright = None  # 동기 Playwright는 스레드당 하나만 켤 수 있어 어댑터끼리 같이 쓴다
-_open_contexts = 0
+# 동기 Playwright는 스레드당 하나만 켤 수 있고 만든 스레드에서만 쓸 수 있다.
+# 같은 스레드의 어댑터끼리 같이 쓰고, 마지막 브라우저가 닫히면 끈다 (지원은 브라우저 전용 스레드에서, #7)
+_pw = threading.local()
 
 
 def _acquire_playwright():
-    global _playwright, _open_contexts
-    if _playwright is None:
+    if getattr(_pw, "instance", None) is None:
         from playwright.sync_api import sync_playwright
 
-        _playwright = sync_playwright().start()
-    _open_contexts += 1
-    return _playwright
+        _pw.instance, _pw.count = sync_playwright().start(), 0
+    _pw.count += 1
+    return _pw.instance
 
 
 def _release_playwright() -> None:
-    global _playwright, _open_contexts
-    _open_contexts -= 1
-    if _open_contexts <= 0 and _playwright is not None:
-        _playwright.stop()
-        _playwright, _open_contexts = None, 0
+    _pw.count = getattr(_pw, "count", 1) - 1
+    if _pw.count <= 0 and getattr(_pw, "instance", None) is not None:
+        _pw.instance.stop()
+        _pw.instance, _pw.count = None, 0
 
 
 def loc_codes(regions: list[str]) -> list[str]:
@@ -170,3 +173,114 @@ class TestSiteSource(JobSource):
         if not body.count():
             raise LayoutChanged("상세 본문(.user_content)이 없음")
         return PostingDetail(external_id=external_id, summary=summary, detail_text=strip_platform_text(body.inner_text()) or "")
+
+    # 즉시지원 지원서 (#7, 3번 문서 5장) ------------------------------------------
+    # 절대 누르지 않는 버튼: 유료 하이라이트 신청 · 비슷한 공고 동시지원 (6번 문서 2장)
+    FORBIDDEN = ("#btn_highlight_buy", "#btn_bulk_apply")
+
+    def _click(self, selector: str) -> None:
+        if selector in self.FORBIDDEN:
+            raise PermissionError(f"누르면 안 되는 버튼: {selector}")
+        self.page.click(selector)
+
+    def login_for_test(self, login_id: str, password: str) -> None:
+        """테스트 사이트 가상 계정으로 로그인 (테스트 · 채점 전용). 실제 사이트는 사용자가 직접 로그인한다."""
+        self._goto("/zf_user/auth")
+        self.page.fill("#id", login_id)
+        self.page.fill("#password", password)
+        with self.page.expect_navigation():
+            self.page.click("#btn_login")
+
+    def open_apply_form(self, external_id: str) -> dict:
+        self._goto(f"/zf_user/member/apply?rec_idx={external_id}")
+        if self.page.locator("#login_form").count():
+            raise LoginRequired("지원서를 열려면 로그인 필요")
+        if not self.page.locator("#apply_form").count():
+            msg = self.page.locator("#message").inner_text() if self.page.locator("#message").count() else ""
+            raise LayoutChanged(f"지원서(#apply_form)가 없음 {msg}".strip())
+        return self.form_snapshot()
+
+    def form_snapshot(self) -> dict:
+        """지원서 칸을 종류별로 읽는다. 모르는 칸은 kind=unknown (에이전트는 수동 지원으로 넘긴다)."""
+        data = self.page.evaluate(r"""() => {
+          const form = document.querySelector('#apply_form');
+          const known = new Set(['rec_idx', 'resume_id', 'resume_confirmed', 'resume_pick']);
+          const fields = [];
+          const resumes = [...form.querySelectorAll('input[name=resume_pick]')].map(r => r.dataset.title);
+          fields.push({ref: 'resume', kind: 'resume', label: '이력서', options: resumes,
+                       value: document.querySelector('#selected_resume')?.textContent.trim() || null,
+                       confirmed: document.querySelector('#resume_confirmed')?.value === '1'});
+          for (const el of form.querySelectorAll('input, textarea, select')) {
+            if (el.type === 'hidden' || known.has(el.name)) continue;
+            const wrap = el.closest('.question, label, section');
+            let label = (el.closest('.question')?.querySelector('.q_text')?.childNodes[0]?.textContent
+                         || el.closest('label')?.textContent || wrap?.querySelector('h3')?.textContent || el.name || '').trim();
+            const f = {ref: el.id || el.name, label: label.replace(/\s+/g, ' ')};
+            if (el.tagName === 'TEXTAREA') {
+              Object.assign(f, {kind: 'essay', char_limit: el.maxLength > 0 ? el.maxLength : null, filled: el.value.trim() !== ''});
+            } else if (el.type === 'checkbox') {
+              const req = el.required || /필수/.test(label);
+              f.kind = req ? 'consent_required' : (/선택|전체/.test(label) ? 'consent_optional' : 'unknown');
+            } else if (el.tagName === 'SELECT') {
+              Object.assign(f, {kind: 'select', options: [...el.options].filter(o => o.value).map(o => o.value), filled: el.value !== ''});
+            } else {
+              Object.assign(f, {kind: 'unknown', filled: el.value !== ''});
+            }
+            fields.push(f);
+          }
+          const attachments = [...document.querySelectorAll('#attachments .attach_item')].map(a => a.textContent.trim());
+          return {fields, attachments};
+        }""")
+        data["flow_signature"] = flow_signature(data["fields"])
+        data["site_key"] = f"{self.source_id}:{urlparse(self.base_url).hostname}:apply"
+        return data
+
+    def select_resume(self, title: str) -> str:
+        p = self.page
+        self._click("#btn_change_resume")
+        radio = p.locator(f'input[name=resume_pick][data-title="{title}"]')
+        if not radio.count():
+            raise LayoutChanged(f"이력서 목록에 없음: {title}")
+        radio.first.check()
+        self._click("#btn_resume_done")
+        chosen = p.locator("#selected_resume").inner_text().strip()
+        if chosen != title or p.locator("#resume_confirmed").input_value() != "1":
+            raise LayoutChanged(f"이력서 선택이 반영되지 않음: {chosen}")
+        return chosen
+
+    def submit(self, answers: dict[str, str], consent_refs: list[str]) -> dict:
+        p = self.page
+        for ref, text in answers.items():
+            p.fill(f"#{ref}", text)
+        for ref in consent_refs:
+            p.check(f"#{ref}")
+        out = {"ad_closed": False, "bulk_closed": False}
+        self._click("#btn_apply")
+        p.wait_for_timeout(300)
+        if p.locator("#highlight_ad.show").count():  # 제출 전 유료 광고 창: 닫고 다시 누른다
+            self._click("#btn_highlight_close")
+            out["ad_closed"] = True
+            with p.expect_navigation():
+                self._click("#btn_apply")
+        else:
+            p.wait_for_load_state("domcontentloaded")
+        self._check_blocked()
+        if p.locator("#apply_done").count():
+            if p.locator("#bulk_apply_layer.show").count():  # 동시지원 창: 닫기만
+                self._click("#btn_bulk_close")
+                out["bulk_closed"] = True
+            return {**out, "page": "done"}
+        if p.locator("#apply_error").count():
+            return {**out, "page": "form_error", "message": p.locator("#apply_error").inner_text().strip()}
+        msg = p.locator("#message").inner_text().strip() if p.locator("#message").count() else ""
+        return {**out, "page": "error", "message": msg}
+
+    def verify_applied(self, external_id: str) -> bool:
+        self._goto("/zf_user/persons/apply-status-list")
+        return self.page.locator(f'tr.apply_row[data-rec-idx="{external_id}"]').count() > 0
+
+
+def flow_signature(fields: list[dict]) -> str:
+    """지원서 화면 흐름 서명 (F-17). 공고마다 다른 서술형 · 지원부문은 빼고, 칸 종류 · 라벨 구성이 바뀌면 달라진다."""
+    shape = sorted({(f["kind"], f["label"]) for f in fields if f["kind"] not in ("essay", "select")})
+    return hashlib.sha1(json.dumps(shape, ensure_ascii=False).encode()).hexdigest()[:16]

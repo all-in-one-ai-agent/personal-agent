@@ -1,6 +1,6 @@
 """에이전트에 노출하는 도구 (3번 문서 2장, 5번 문서 7장 설명문).
 
-구현된 도구: get_posting · get_criteria · record_judgment (#6). 나머지는 NOT_IMPLEMENTED를 돌려준다.
+구현된 도구: get_posting · get_criteria · record_judgment (#6), 서류 · 사람인 지원 8개 (#7). 나머지는 NOT_IMPLEMENTED를 돌려준다.
 docstring이 곧 LLM이 보는 도구 설명이다. 바꾸면 5번 문서 7장도 같이 고친다.
 외부 영향 도구(submit_application · submit_external · create_calendar_event · send_reply)는
 구현할 때 첫 줄에서 server.control.gate.control_gate를 반드시 부른다 (N-03).
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from langchain_core.tools import tool
 
-from server.tools import judge_tools
+from server.tools import apply_tools, judge_tools
 from server.tracking.tools import tracked
 
 
@@ -43,52 +43,66 @@ def record_judgment(posting_id: str, items: list[dict]) -> dict:
 
 # ---------------------------------------------------------------- 서류 · 지원
 @tool
+@tracked("select_resume")
 def list_documents() -> dict:
-    """사용자 서류 파일명과 직무 태그. 이력서를 고르기 전에 부른다."""
-    return _todo("list_documents")
+    """사용자 서류 목록: 파일명 · 이력서 여부(resume) · 직무 태그 · 부분(sections). 이력서를 고르기 전에 부른다."""
+    return apply_tools.list_documents()
 
 
 @tool
+@tracked("select_resume")
 def read_document(file: str, section: str | None = None) -> dict:
-    """서류 본문의 일부를 읽는다. 서술형에 필요한 부분(경력 · 프로젝트)만 요청한다. 전체를 읽지 않는다."""
-    return _todo("read_document")
+    """서류 본문의 한 부분(section: list_documents의 sections 중 하나)을 읽는다.
+    서술형에 필요한 부분만 요청한다. section 없이 부르면 부분 목록만 온다. 이름 · 연락처는 [profile.키]로 가려져 있다."""
+    return apply_tools.read_document(file, section)
 
 
 @tool
+@tracked("apply")
 def get_answer_table() -> dict:
     """자주 나오는 질문(입사 가능 시기, 희망 연봉 등)의 사용자 답. 서술형 전에 먼저 확인한다."""
-    return _todo("get_answer_table")
+    return apply_tools.get_answer_table()
 
 
 @tool
+@tracked("select_resume")
 def choose_resume(posting_id: str, file: str, reason: str) -> dict:
-    """이 공고에 쓸 이력서와 이유 한 문장을 저장한다. 맞는 것이 없으면 부르지 말고 승인 요청을 올린다."""
-    return _todo("choose_resume")
+    """이 공고에 쓸 이력서(file: resume=true인 파일)와 이유 한 문장을 저장하고 지원서에서 그 이력서로 바꾼다.
+    맞는 것이 없으면 부르지 말고 request_approval(kind=no_resume_match)을 올린다."""
+    return apply_tools.choose_resume(posting_id, file, reason)
 
 
 @tool
+@tracked("apply")
 def get_form_snapshot(posting_id: str) -> dict:
-    """사람인 지원서의 칸 목록(채움 · 빈 서술형 · 처음 보는 칸 · 첨부)."""
-    return _todo("get_form_snapshot")
+    """사람인 지원서의 칸 목록. kind: resume · essay(서술형, answer_id 있으면 검사 통과) · consent_required ·
+    consent_optional · select · unknown(처음 보는 칸). 동의와 지원부문은 코드가 처리한다."""
+    return apply_tools.get_form_snapshot(posting_id)
 
 
 @tool
+@tracked("apply")
 def draft_answers(posting_id: str, answers: list[dict]) -> dict:
-    """서술형 답을 문장별 근거와 함께 저장하고 검사 결과를 받는다. answers: [{field, text, sources[]}].
-    근거 없는 문장이 나오면 고쳐서 한 번만 다시 부른다."""
-    return _todo("draft_answers")
+    """서술형 답을 근거와 함께 저장하고 검사 결과를 받는다.
+    answers: [{field: 서술형 칸 ref, text: 답, sources: ["파일#부분", "answers.yaml", "공고"]}].
+    문장마다 숫자 · 기술 이름 · 사실이 근거에 있는지 검사한다. UNSUPPORTED가 오면 막힌 문장을 빼거나 고쳐서 한 번만 다시 부른다."""
+    return apply_tools.draft_answers(posting_id, answers)
 
 
 @tool
+@tracked("apply")
 def request_approval(kind: str, ref_id: str, summary: str) -> dict:
-    """사용자 결정이 필요할 때 요청을 올린다. summary는 사용자가 바로 판단할 수 있게 한 문장. 올린 뒤 그 건의 처리는 멈춘다."""
-    return _todo("request_approval")
+    """사용자 결정이 필요할 때 요청을 올린다. kind: no_resume_match · ambiguous_posting. ref_id: 공고 ID.
+    summary는 사용자가 바로 판단할 수 있게 한 문장. 올린 뒤 그 건의 처리는 멈춘다."""
+    return apply_tools.request_approval(kind, ref_id, summary)
 
 
 @tool
+@tracked("apply")
 def submit_application(posting_id: str) -> dict:
-    """사람인 지원서를 제출한다. 모든 칸이 채워지고 서술형 검사를 통과한 뒤 마지막에 한 번. '승인 대기'가 오면 그대로 보고한다."""
-    return _todo("submit_application")
+    """사람인 지원서를 제출한다. 이력서를 고르고 서술형이 모두 검사를 통과한 뒤 마지막에 한 번.
+    status가 approval_pending · held · silent면 그대로 보고한다. 다시 부르지 않는다."""
+    return apply_tools.submit_application(posting_id)
 
 
 # ---------------------------------------------------------------- 외부 지원 브라우저

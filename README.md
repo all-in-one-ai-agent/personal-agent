@@ -54,6 +54,7 @@ ruff check .
 python eval/score_rule_judge.py              # 규칙 조건 6개 × 30건
 python eval/run.py --set judge               # judge 에이전트 30건 → eval_results/judge_*.json
 python eval/run.py --set judge --ids p01,p21 # 일부만
+python eval/run.py --set apply               # 사람인 즉시지원 9건 (로컬 테스트 사이트에만 제출) → apply_*.json · apply_review_*.md
 ```
 
 ## 재현 (심사용, 준비 중)

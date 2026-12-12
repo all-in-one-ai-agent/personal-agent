@@ -245,6 +245,20 @@ def mark_application(
     )
 
 
+def close_application(conn: Conn, posting_id: str, submit_status: str, reason: str) -> dict | None:
+    """제출 없이 끝난 지원 (manual · failed · skipped)도 이유와 함께 남긴다 (F-20). 제출됨 · 확인 필요는 덮어쓰지 않는다."""
+    if submit_status not in ("manual", "failed", "skipped"):
+        raise ValueError(submit_status)
+    return _one(
+        conn,
+        """insert into applications (posting_id, submit_status, submit_reason) values (%s, %s, %s)
+           on conflict (posting_id) do update set submit_status = excluded.submit_status,
+             submit_reason = excluded.submit_reason, updated_at = now()
+           where applications.submit_status in ('submitting', 'failed', 'manual', 'skipped') returning *""",
+        (posting_id, submit_status, reason),
+    )
+
+
 def get_application_by_posting(conn: Conn, posting_id: str) -> dict | None:
     return _one(conn, "select * from applications where posting_id = %s", (posting_id,))
 
