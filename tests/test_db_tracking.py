@@ -13,35 +13,18 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 from langchain_core.tools import tool
-from psycopg import sql
 
 from server.config import load_settings
 from server.db import repo
-from server.db.conn import close_pool, connection, init_pool
+from server.db.conn import connection
 from server.db.lock import job_lock
-from server.db.migrate import apply_migrations
 from server.tracking.run import start_run
 from server.tracking.tools import clear_private_values, register_private_values, tracked
 from server.tracking.usage import UsageCallback
 
 load_settings()
 URL = os.environ.get("DATABASE_URL", "").strip()
-pytestmark = pytest.mark.skipif(not URL, reason="DATABASE_URL 없음")
-
-
-@pytest.fixture(scope="module", autouse=True)
-def schema():
-    name = f"test_{uuid.uuid4().hex[:10]}"
-    with psycopg.connect(URL, connect_timeout=15) as conn:
-        conn.execute(sql.SQL("create schema {}").format(sql.Identifier(name)))
-        conn.execute(sql.SQL("set search_path to {}, public").format(sql.Identifier(name)))
-        conn.commit()
-        assert apply_migrations(conn) == ["001_init.sql", "002_rls_and_enums.sql"]
-    init_pool(URL, min_size=1, max_size=3, search_path=name)
-    yield name
-    close_pool()
-    with psycopg.connect(URL, connect_timeout=15, autocommit=True) as conn:
-        conn.execute(sql.SQL("drop schema {} cascade").format(sql.Identifier(name)))
+pytestmark = [pytest.mark.skipif(not URL, reason="DATABASE_URL 없음"), pytest.mark.usefixtures("schema")]
 
 
 def _posting(conn, ext: str | None = None) -> str:
