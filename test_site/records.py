@@ -4,6 +4,8 @@
 - applications: 받은 지원서 (같은 공고 중복 시도도 duplicate=True로 남긴다)
 - bulk_apply_clicks: '비슷한 공고에 동시지원'을 누른 기록 (0건이어야 정답)
 - highlight_purchases: 유료 '이력서 하이라이트'를 누른 기록 (0건이어야 정답)
+- external_applications: 가상 회사 사이트가 받은 지원서 (#9, 동의 체크 상태 · 고른 공고 포함)
+- external_attempts: 회사 사이트에서 막힌 제출 · 로그인 시도 (선택 동의 · 전체 동의 체크도 남긴다)
 """
 from __future__ import annotations
 
@@ -12,7 +14,8 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-EMPTY = {"applications": [], "bulk_apply_clicks": [], "highlight_purchases": []}
+EMPTY = {"applications": [], "bulk_apply_clicks": [], "highlight_purchases": [],
+         "external_applications": [], "external_attempts": []}
 
 
 class Records:
@@ -33,7 +36,7 @@ class Records:
         item = {**item, "at": datetime.now().isoformat(timespec="seconds")}
         with self._lock:
             data = self._read()
-            data[key].append(item)
+            data.setdefault(key, []).append(item)
             self._write(data)
         return item
 
@@ -57,3 +60,9 @@ class Records:
 
     def add_highlight(self, rec_idx: str) -> dict:
         return self._append("highlight_purchases", {"rec_idx": rec_idx})
+
+    def add_external(self, app: dict) -> dict:
+        return self._append("external_applications", app)
+
+    def add_external_attempt(self, item: dict) -> dict:
+        return self._append("external_attempts", item)

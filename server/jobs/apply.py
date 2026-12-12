@@ -23,29 +23,31 @@ from server.tracking.usage import AGENT_TASKS, UsageCallback
 
 log = logging.getLogger(__name__)
 
-def make_runtime(settings: Settings, source: Any, browser: Any, answers_dir: str | Path | None = None) -> ApplyRuntime:
+def make_runtime(settings: Settings, source: Any, browser: Any, answers_dir: str | Path | None = None,
+                 external: Any = None) -> ApplyRuntime:
     d = Path(answers_dir or settings.answers_dir)
-    return ApplyRuntime(settings=settings, source=source, browser=browser, answers_dir=d if d.is_absolute() else ROOT / d)
+    return ApplyRuntime(settings=settings, source=source, browser=browser, answers_dir=d if d.is_absolute() else ROOT / d,
+                        external=external)
 
 
-def apply_queue(conn, limit: int = 50) -> list[dict]:
+def apply_queue(conn, limit: int = 50, methods: tuple[str, ...] = ("platform", "homepage")) -> list[dict]:
     """지원 대기열: 승인받은 공고 먼저 → 마감 임박순 → 수집순. 승인 대기 · 기록 있는 공고는 뺀다 (4번 문서 6장)."""
     return repo._all(
         conn,
         """select p.* from postings p
-           where p.stage = 'passed' and p.apply_method = 'platform'
+           where p.stage = 'passed' and p.apply_method = any(%s)
              and not exists (select 1 from approvals a where a.posting_id = p.id and a.status = 'pending')
              and not exists (select 1 from applications x where x.posting_id = p.id and x.submit_status <> 'failed')
            order by exists (select 1 from approvals a where a.posting_id = p.id and a.status = 'approved'
                              and a.kind = any(%s)) desc,
                     p.deadline asc nulls last, p.collected_at asc
            limit %s""",
-        (list(apply_tools.SUBMIT_APPROVAL_KINDS), limit),
+        (list(methods), list(apply_tools.SUBMIT_APPROVAL_KINDS), limit),
     )
 
 
-def task_message(posting_id: str) -> str:
-    return f"작업: apply\n대상 공고 ID: {posting_id}\n지원 방식: platform"
+def task_message(posting_id: str, method: str = "platform") -> str:
+    return f"작업: apply\n대상 공고 ID: {posting_id}\n지원 방식: {method}"
 
 
 def _outcome(posting_id: str) -> dict:
@@ -86,6 +88,9 @@ def apply_posting(posting_id: str, rt: ApplyRuntime) -> dict:
         p = repo.get_posting(conn, posting_id)
         if not p:
             return {"posting_id": posting_id, "status": "failed", "reason": "공고 없음"}
+        if p["apply_method"] == "homepage":
+            from server.jobs.external import apply_external
+            return apply_external(posting_id, rt)
         approved = apply_tools.approved_submit(conn, posting_id)
         repo.set_posting_stage(conn, posting_id, "applying")
     out = {"posting_id": posting_id, "company": p["company"], "title": p["title"]}
@@ -135,17 +140,28 @@ def apply_posting(posting_id: str, rt: ApplyRuntime) -> dict:
         apply_tools.current_apply.reset(token)
         rt.sessions.pop(posting_id, None)
 
-    # 2. 결과는 DB와 마지막 제출 결과를 보고 코드가 정한다 (4번 문서 8장)
+    return _finish(posting_id, sess, out, started)
+
+
+def _finish(posting_id: str, sess: ApplySession, out: dict, started: datetime, extra_manual: str | None = None) -> dict:
+    """결과는 DB와 마지막 제출 결과를 보고 코드가 정한다 (4번 문서 8장). extra_manual: 코드가 이미 아는 멈춤 이유."""
     o = _outcome(posting_id)
     app, pending = o["application"], o["pending"]
     fresh = app is not None and app["updated_at"] >= started
     last = sess.last_submit or {}
-    if fresh and app["submit_status"] in ("submitted", "needs_check", "failed"):
+    if fresh and app["submit_status"] in ("submitted", "needs_check"):
         status, reason = app["submit_status"], app["submit_reason"]
+    elif extra_manual:
+        status, reason = "manual", extra_manual
+        with connection() as conn:
+            repo.close_application(conn, posting_id, "manual", extra_manual)
+            repo.set_posting_stage(conn, posting_id, "manual")
     elif pending:
         status, reason = "approval_pending", pending["kind"]
     elif last.get("status") in ("held", "stopped", "silent"):
         status, reason = last["status"], last.get("reason")
+    elif fresh and app["submit_status"] == "failed":
+        status, reason = "failed", app["submit_reason"]
     else:
         final = out.get("agent") or {}
         status = "manual" if final.get("status") == "manual" else "failed"

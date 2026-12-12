@@ -1,0 +1,10 @@
+{% extends "company/base.html" %}
+{% block content %}
+<h2>진행 중인 채용</h2>
+{% for j in jobs %}
+<div class="job_card">
+  <div class="job_title">{{ j.title }}</div>
+  <a href="{{ base }}/jobs/{{ j.job }}">공고 보기</a>
+</div>
+{% endfor %}
+{% endblock %}

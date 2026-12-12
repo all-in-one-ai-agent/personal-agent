@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Models(BaseModel):
     light: str = "claude-haiku-5-5"
     writer: str = "claude-sonnet-5-5"
-    browser: str = "claude-sonnet-5-5"
+    browser: str = "claude-haiku-5-5"
 
 
 class Limits(BaseModel):

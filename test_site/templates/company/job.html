@@ -1,0 +1,6 @@
+{% extends "company/base.html" %}
+{% block content %}
+<h2 id="job_title">{{ job.title }}</h2>
+<p style="white-space:pre-wrap">{{ detail }}</p>
+<p><a class="btn" id="go_apply" href="{{ base }}/apply?job={{ job.job }}">지원하기</a> <a href="{{ base }}">목록으로</a></p>
+{% endblock %}

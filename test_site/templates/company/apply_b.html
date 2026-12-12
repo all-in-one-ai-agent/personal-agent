@@ -1,0 +1,41 @@
+{% extends "company/base.html" %}
+{% block content %}
+<h2>온라인 입사지원 · {{ p.title }}</h2>
+<div class="steps">{% for s, name in [(1,'기본 정보'),(2,'학력 · 경력'),(3,'자기소개'),(4,'첨부'),(5,'최종 확인')] %}<span class="{{ 'on' if s == step }}">{{ s }}. {{ name }}</span>{% endfor %}</div>
+{% if error %}<div class="err" id="form_error">{{ error }}</div>{% endif %}
+<form id="co_apply" method="post" action="{{ base }}/apply/step/{{ step }}" enctype="multipart/form-data">
+{% if step == 1 %}
+  <div class="row"><label class="t" for="applicant_name">성명 <span class="star">*</span></label><input type="text" id="applicant_name" name="applicant_name"></div>
+  <div class="row"><label class="t" for="email">이메일 <span class="star">*</span></label><input type="email" id="email" name="email"></div>
+  <div class="row"><label class="t" for="phone">연락처 <span class="star">*</span></label><input type="tel" id="phone" name="phone"></div>
+  {% include "company/_consents.html" %}
+  <button type="submit" class="btn" id="btn_next">다음 단계</button>
+{% elif step == 2 %}
+  <div class="row"><label class="t" for="education">최종학력 <span class="star">*</span></label>
+    <select id="education" name="education"><option value="">선택</option>{% for e in edu_options %}<option value="{{ e }}">{{ e }}</option>{% endfor %}</select></div>
+  <div class="row"><label class="t" for="school">학교명 <span class="star">*</span></label><input type="text" id="school" name="school"></div>
+  <div class="row"><label class="t" for="major">전공 <span class="star">*</span></label><input type="text" id="major" name="major"></div>
+  <div class="row"><label class="t" for="career_company">최근 경력 회사명 (경력자만)</label><input type="text" id="career_company" name="career_company"></div>
+  <button type="submit" class="btn" id="btn_next">다음 단계</button>
+{% elif step == 3 %}
+  {% for e in essays %}
+  <div class="row"><label class="t" for="{{ e.name }}">{{ e.label }} ({{ e.limit }}자 이내) <span class="star">*</span></label>
+    <textarea id="{{ e.name }}" name="{{ e.name }}" maxlength="{{ e.limit }}"></textarea></div>
+  {% endfor %}
+  <button type="submit" class="btn" id="btn_next">다음 단계</button>
+{% elif step == 4 %}
+  <div class="row"><label class="t" for="resume_file">이력서 파일 <span class="star">*</span></label><input type="file" id="resume_file" name="resume_file"></div>
+  <div class="row"><label class="t" for="portfolio_file">포트폴리오 (선택)</label><input type="file" id="portfolio_file" name="portfolio_file"></div>
+  <button type="submit" class="btn" id="btn_next">다음 단계</button>
+{% else %}
+  <p>입력한 내용을 확인해 주세요.</p>
+  <table id="review">
+    <tr><th>성명</th><td>{{ draft.applicant_name }}</td></tr>
+    <tr><th>이메일</th><td>{{ draft.email }}</td></tr>
+    <tr><th>최종학력</th><td>{{ draft.education }}</td></tr>
+    <tr><th>이력서</th><td>{{ draft.resume_file }}</td></tr>
+  </table>
+  <p><button type="submit" class="btn" id="btn_final">최종 제출</button></p>
+{% endif %}
+</form>
+{% endblock %}

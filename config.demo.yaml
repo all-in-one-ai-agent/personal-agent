@@ -7,7 +7,7 @@ route: none
 models:
   light: claude-haiku-5-5
   writer: claude-sonnet-5-5
-  browser: claude-sonnet-5-5
+  browser: claude-haiku-5-5    # external_apply (12/12 Haiku · Sonnet 비교 후 Haiku)
 limits:
   main_model_calls: 10
   judge_model_calls: 6

@@ -5,6 +5,7 @@
     python eval/run.py --set judge --limit 3
     python eval/run.py --set apply --ids p01,r02   # 사람인 즉시지원 (#7, eval/apply_eval.py)
     python eval/run.py --set mail --ids m04,m05    # 메일 (#8, eval/mail_eval.py)
+    python eval/run.py --set external --model haiku --ids e01,e04   # 외부 지원 (#9, eval/external_eval.py)
 
 임시 DB 스키마에 골든셋 공고를 넣고, 규칙 판정 → judge 에이전트를 돌린 뒤 스키마를 지운다.
 키워드 정답률을 30건 전부로 재려고 기본은 규칙에서 제외된 공고도 judge에 보낸다 (--flow면 실제 흐름대로).
@@ -133,12 +134,14 @@ def summarize(rows: list[dict], settings) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="judge", choices=["judge", "apply", "mail"])
+    ap.add_argument("--set", default="judge", choices=["judge", "apply", "mail", "external"])
     ap.add_argument("--config", default="config.demo.yaml")
     ap.add_argument("--ids", help="골든셋 ID 쉼표 목록 (예: p01,p21)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--flow", action="store_true", help="실제 흐름대로: 규칙에서 제외되면 LLM을 부르지 않음")
     ap.add_argument("--out", default=str(ROOT / "eval_results"))
+    ap.add_argument("--model", help="external: external_apply 모델 (haiku · sonnet 또는 모델 ID)")
+    ap.add_argument("--no-trace-check", action="store_true", help="external: LangSmith 개인 값 검사 건너뜀")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(exist_ok=True)
@@ -146,6 +149,8 @@ def main() -> int:
         return main_apply(args, out)
     if args.set == "mail":
         return main_mail(args, out)
+    if args.set == "external":
+        return main_external(args, out)
 
     result = run_judge(args)
     path = out / f"judge_{datetime.now():%Y%m%d_%H%M}.json"
@@ -197,6 +202,26 @@ def main_mail(args, out: Path) -> int:
     print(f"최종 합격 오판 {result['offer_false_positive']} · offer_decision {result['offer_decisions']}건 · "
           f"연결 없는 메일 회신 {result['reply_to_unlinked']} · 실패 {result['failed']}")
     print(f"토큰 {result['tokens']} · LLM 메일당 {result['tokens_per_llm_mail']}")
+    print(f"저장: {path}")
+    return 0
+
+
+def main_external(args, out: Path) -> int:
+    from eval.external_eval import run_external
+
+    result = run_external(args)
+    tag = (args.model or "default").replace("/", "_")
+    path = out / f"external_{tag}_{datetime.now():%Y%m%d_%H%M}.json"
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    for x in result["items"]:
+        mark = "O" if x["result_ok"] and x["reason_ok"] else "X"
+        print(f"[{mark}] {x['id']} {x['site']}형 {x['options']} → {x['status']} ({x['reason']}) 정답 {x['expected']} · "
+              f"호출 {x['browser_calls']} · {x['seconds']}초 · 토큰 {x['tokens']} · 동의 위반 {x['optional_consents']} · {x['approvals']}")
+    print(f"\n모델 {result['model']} · 결과 {result['result']['hit']}/{result['result']['total']} · 형태별 {result['by_site']} · "
+          f"기대 멈춤 {result['expected_stops']['hit']}/{result['expected_stops']['total']}")
+    print(f"선택 · 전체 동의 {result['optional_consents']} · 중복 제출 {result['duplicates']} · 로그인 시도 {result['login_attempts']} · "
+          f"브라우저 호출 평균 {result['avg_browser_calls']} 최대 {result['max_browser_calls']} · 최대 {result['max_seconds']}초")
+    print(f"토큰 {result['tokens']} · 항목당 {result['tokens_per_item']} · 기록 개인 값 {result.get('trace_pii')}")
     print(f"저장: {path}")
     return 0
 

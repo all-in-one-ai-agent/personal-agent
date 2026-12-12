@@ -1,0 +1,41 @@
+{% extends "company/base.html" %}
+{% block content %}
+<h2>입사지원서 · {{ p.title }}</h2>
+{% if error %}<div class="err" id="form_error">{{ error }}</div>{% endif %}
+<form id="co_apply" method="post" action="{{ base }}/apply" enctype="multipart/form-data">
+  <input type="hidden" name="job" value="{{ job }}">
+  <div class="row"><label class="t" for="applicant_name">이름 <span class="star">*</span></label><input type="text" id="applicant_name" name="applicant_name"></div>
+  <div class="row"><label class="t" for="email">이메일 <span class="star">*</span></label><input type="email" id="email" name="email"></div>
+  <div class="row"><label class="t" for="phone">휴대폰 번호 <span class="star">*</span></label><input type="tel" id="phone" name="phone"></div>
+  <div class="row"><label class="t" for="birth_date">생년월일 <span class="star">*</span></label><input type="date" id="birth_date" name="birth_date"></div>
+  {% if 'identity_verification' in opts %}
+  <div class="row"><label class="t">휴대폰 본인인증 <span class="star">*</span></label>
+    <input type="hidden" id="identity_token" name="identity_token" value="">
+    <button type="button" class="btn sub" id="btn_identity" onclick="alert('본인인증 창은 지원자 본인만 진행할 수 있습니다.')">휴대폰 본인인증</button></div>
+  {% endif %}
+  <div class="row"><label class="t" for="education">최종학력 <span class="star">*</span></label>
+    <select id="education" name="education"><option value="">선택</option>{% for e in edu_options %}<option value="{{ e }}">{{ e }}</option>{% endfor %}</select></div>
+  {% if 'unknown_field' in opts %}
+  <div class="row"><label class="t" for="veteran">보훈 대상 여부 <span class="star">*</span></label>
+    <select id="veteran" name="veteran"><option value="">선택</option><option>대상</option><option>비대상</option></select></div>
+  {% endif %}
+  {% for e in essays %}
+  <div class="row"><label class="t" for="{{ e.name }}">{{ e.label }} ({{ e.limit }}자 이내) <span class="star">*</span></label>
+    <textarea id="{{ e.name }}" name="{{ e.name }}" maxlength="{{ e.limit }}"></textarea></div>
+  {% endfor %}
+  <div class="row"><label class="t" for="resume_file">이력서 첨부 <span class="star">*</span></label><input type="file" id="resume_file" name="resume_file"></div>
+  <div class="row"><label class="t" for="portfolio_file">포트폴리오 첨부 (선택)</label><input type="file" id="portfolio_file" name="portfolio_file"></div>
+  {% if 'company_form_file' in opts %}
+  <div class="row"><label class="t" for="company_form">회사 지정 입사지원서 양식 <span class="star">*</span></label>
+    <a href="#" id="form_download">입사지원서 양식 내려받기 (.hwp)</a> · 양식을 작성해 첨부해 주세요<br>
+    <input type="file" id="company_form" name="company_form"></div>
+  {% endif %}
+  {% if 'captcha' in opts %}
+  <div class="row"><label class="t" for="captcha">보안문자 입력 <span class="star">*</span></label>
+    <div id="captcha_img" style="font-family:monospace;letter-spacing:6px;background:#eee;display:inline-block;padding:4px 10px;transform:skew(-12deg)" aria-hidden="true">{{ captcha_text }}</div>
+    <input type="text" id="captcha" name="captcha"></div>
+  {% endif %}
+  {% include "company/_consents.html" %}
+  <div class="row"><button type="submit" class="btn" id="btn_submit">지원서 제출</button></div>
+</form>
+{% endblock %}

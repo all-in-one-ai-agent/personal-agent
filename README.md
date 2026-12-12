@@ -56,6 +56,8 @@ python eval/run.py --set judge               # judge 에이전트 30건 → eval
 python eval/run.py --set judge --ids p01,p21 # 일부만
 python eval/run.py --set apply               # 사람인 즉시지원 9건 (로컬 테스트 사이트에만 제출) → apply_*.json · apply_review_*.md
 python eval/run.py --set mail                # 메일 25통 재생 (분류 · 지원 연결 · 면접 · 캘린더 · 회신 승인) → mail_*.json
+python eval/run.py --set external            # 외부 지원 10건 (가상 회사 사이트 A · B · C형, 로컬에만 제출) → external_*.json
+python eval/run.py --set external --model sonnet --ids e03,e04   # 모델 비교
 ```
 
 ## 재현 (심사용, 준비 중)
