@@ -1,6 +1,6 @@
 """에이전트에 노출하는 도구 (3번 문서 2장, 5번 문서 7장 설명문).
 
-구현된 도구: get_posting · get_criteria · record_judgment (#6), 서류 · 사람인 지원 8개 (#7), 메일 · 일정 7개 (#8).
+구현된 도구: get_posting · get_criteria · record_judgment (#6), 서류 · 사람인 지원 8개 (#7), 메일 · 일정 7개 (#8), 외부 지원 8개 (#9).
 나머지는 NOT_IMPLEMENTED를 돌려준다.
 docstring이 곧 LLM이 보는 도구 설명이다. 바꾸면 5번 문서 7장도 같이 고친다.
 외부 영향 도구(submit_application · submit_external · create_calendar_event · send_reply)는
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from langchain_core.tools import tool
 
-from server.tools import apply_tools, judge_tools, mail_tools
+from server.tools import apply_tools, external_tools, judge_tools, mail_tools
 from server.tracking.tools import tracked
 
 
@@ -106,53 +106,67 @@ def submit_application(posting_id: str) -> dict:
     return apply_tools.submit_application(posting_id)
 
 
-# ---------------------------------------------------------------- 외부 지원 브라우저
+# ---------------------------------------------------------------- 외부 지원 브라우저 (#9)
 @tool
+@tracked("external_apply")
 def page_snapshot() -> dict:
-    """현재 화면의 글과 입력 요소(ref). 움직인 뒤에는 항상 다시 부른다."""
-    return _todo("page_snapshot")
+    """지금 열린 회사 사이트 화면의 글과 요소 목록(ref · kind · label · required). 움직인 뒤에는 다시 부른다.
+    kind: field(글 칸) · essay(서술형) · select · file · consent_required · consent_optional · consent_all ·
+    consent_unmarked(필수 표시 없는 동의) · checkbox · radio · link · button · submit(최종 제출) · password.
+    login_required가 오면 아무것도 입력하지 말고 status=manual, reason=SITE_LOGIN으로 끝낸다."""
+    return external_tools.page_snapshot()
 
 
 @tool
+@tracked("external_apply")
 def browser_click(ref: str) -> dict:
-    """링크 · 이동 버튼을 누른다. 최종 제출 버튼은 거부된다(SUBMIT_REQUIRES_GATE). 그때는 submit_external을 쓴다."""
-    return _todo("browser_click")
+    """링크 · 이동 버튼(지원하기 진입, 다음 단계)을 누른다. kind=submit인 최종 제출 버튼은 거부된다(SUBMIT_REQUIRES_GATE)."""
+    return external_tools.browser_click(ref)
 
 
 @tool
+@tracked("external_apply")
 def list_profile_keys() -> dict:
-    """채울 수 있는 개인 정보 항목 이름 목록(값 없음). 목록에 없는 항목을 묻는 칸이면 멈춘다."""
-    return _todo("list_profile_keys")
+    """채울 수 있는 개인 정보 · 답변표 항목 이름 목록(값 없음). 목록으로 채울 수 없는 필수 칸이면 status=manual."""
+    return external_tools.list_profile_keys()
 
 
 @tool
+@tracked("external_apply")
 def browser_type(ref: str, value_key: str | None = None, answer_id: str | None = None) -> dict:
-    """칸에 입력한다. value_key(항목 이름) 또는 answer_id(검사 통과한 답)만 받는다. 직접 문장을 넣을 수 없다."""
-    return _todo("browser_type")
+    """칸에 입력한다. 글 칸은 value_key(예: profile.email, profile.education[0].school), 서술형 칸은 answer_id만.
+    직접 문장 · 값을 넣을 수 없다. 실제 값은 코드가 넣는다."""
+    return external_tools.browser_type(ref, value_key, answer_id)
 
 
 @tool
-def browser_select(ref: str, option: str) -> dict:
-    """드롭다운 · 라디오를 고른다. 프로필 · 답변표에 근거가 있는 값만."""
-    return _todo("browser_select")
+@tracked("external_apply")
+def browser_select(ref: str, option: str | None = None, value_key: str | None = None) -> dict:
+    """드롭다운을 고른다. option(선택지 글자 그대로) 또는 value_key(프로필 항목, 코드가 맞는 선택지를 고름)."""
+    return external_tools.browser_select(ref, option, value_key)
 
 
 @tool
+@tracked("external_apply")
 def browser_check(ref: str) -> dict:
-    """필수 동의 체크박스를 체크한다. 선택 동의 · 전체 동의는 거부된다(OPTIONAL_CONSENT)."""
-    return _todo("browser_check")
+    """체크박스를 체크한다. consent_required만 체크한다. consent_optional · consent_all은 거부(OPTIONAL_CONSENT).
+    consent_unmarked는 비워 두고, 제출이 그 칸 때문에 막혔을 때만 체크할 수 있다."""
+    return external_tools.browser_check(ref)
 
 
 @tool
+@tracked("external_apply")
 def browser_upload(ref: str, file: str) -> dict:
-    """서류 폴더의 파일을 첨부한다. 이력서는 choose_resume로 고른 것."""
-    return _todo("browser_upload")
+    """서류 폴더의 파일을 첨부한다. 이력서 칸에는 choose_resume로 고른 파일. 회사 지정 양식 파일은 없으므로 status=manual."""
+    return external_tools.browser_upload(ref, file)
 
 
 @tool
+@tracked("external_apply")
 def submit_external(posting_id: str, ref: str) -> dict:
-    """외부 지원서의 최종 제출 버튼을 누른다. 필수 칸을 모두 채운 뒤 마지막에. '승인 대기'가 오면 그대로 보고한다."""
-    return _todo("submit_external")
+    """회사 사이트 지원서의 최종 제출 버튼(kind=submit)을 누른다. 필수 칸 · 서술형을 모두 채운 뒤 마지막에.
+    status가 approval_pending · held · silent면 그대로 보고한다. failed면 page_error를 보고 고칠 수 있을 때만 한 번 더."""
+    return external_tools.submit_external(posting_id, ref)
 
 
 # ---------------------------------------------------------------- 메일 · 일정
@@ -223,7 +237,7 @@ TOOLSETS = {
               get_form_snapshot, draft_answers, submit_application, request_approval],
     "external_apply": [get_posting, list_documents, read_document, get_answer_table, choose_resume,
                        draft_answers, page_snapshot, browser_click, list_profile_keys, browser_type,
-                       browser_select, browser_check, browser_upload, submit_external, request_approval],
+                       browser_select, browser_check, browser_upload, submit_external],
     "mail": [get_email, find_application, classify_email, save_interview, calendar_find_conflicts,
              create_calendar_event, send_reply],
     "interview_prep": [get_posting, read_document, write_prep_doc],

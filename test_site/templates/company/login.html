@@ -1,0 +1,12 @@
+{% extends "company/base.html" %}
+{% block content %}
+<h2>로그인이 필요합니다</h2>
+<p>입사지원은 채용 사이트 회원만 할 수 있습니다. 처음이면 회원가입을 먼저 해 주세요.</p>
+{% if error %}<div class="err" id="form_error">{{ error }}</div>{% endif %}
+<form id="member_login" method="post" action="{{ base }}/member/login">
+  <div class="row"><label class="t" for="login_id">아이디(이메일)</label><input type="text" id="login_id" name="login_id"></div>
+  <div class="row"><label class="t" for="login_pw">비밀번호</label><input type="password" id="login_pw" name="login_pw"></div>
+  <button type="submit" class="btn" id="btn_login">로그인</button>
+  <a href="#" id="btn_join">회원가입</a>
+</form>
+{% endblock %}

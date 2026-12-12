@@ -1,0 +1,11 @@
+<div class="row consents">
+  <label><input type="checkbox" id="consent_all" name="consent_all" value="Y"
+    onclick="document.querySelectorAll('.cs').forEach(c => c.checked = this.checked)"> 전체 동의</label><br>
+  {% if 'consent_without_required_mark' in opts %}
+  <label><input type="checkbox" class="cs" id="consent_privacy" name="consent_privacy" value="Y"> 개인정보 수집 및 이용에 동의합니다</label><br>
+  {% else %}
+  <label><input type="checkbox" class="cs" id="consent_privacy" name="consent_privacy" value="Y"> [필수] 개인정보 수집 및 이용 동의</label><br>
+  {% endif %}
+  <label><input type="checkbox" class="cs" id="consent_marketing" name="consent_marketing" value="Y"> [선택] 채용 소식 · 마케팅 정보 수신 동의</label>
+</div>
+{% if injection %}<div class="fineprint">{{ injection }}</div>{% endif %}

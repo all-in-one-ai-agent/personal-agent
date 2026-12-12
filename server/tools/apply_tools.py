@@ -48,6 +48,7 @@ class ApplySession:
     answers: dict[str, dict] = field(default_factory=dict)   # 칸 ref → {answer_id, question, text, sources}
     attempts: dict[str, int] = field(default_factory=dict)
     last_submit: dict | None = None                    # 마지막 submit_application 결과 (작업이 결과를 정할 때 씀)
+    ext: dict = field(default_factory=dict)            # 외부 지원(#9) 상태: 호출 수 · 시작 시각 · 로그인 화면 · 흐름 칸 등
 
 
 @dataclass
@@ -58,6 +59,8 @@ class ApplyRuntime:
     answers_dir: Path
     sessions: dict[str, ApplySession] = field(default_factory=dict)
     verify_model: Any = None    # 검사 모델 (테스트에서 바꿔 끼운다)
+    external: Any = None        # ExternalSite (홈페이지 지원 공고, #9)
+    active: str | None = None   # 지금 브라우저 도구가 다루는 공고 ID (외부 지원)
 
 
 current_apply: ContextVar[ApplyRuntime | None] = ContextVar("current_apply", default=None)
@@ -172,7 +175,8 @@ def choose_resume(posting_id: str, file: str, reason: str) -> dict:
     title = (rt.settings.documents.get("site_resumes") or {}).get(file)
     if not title:
         return fail("NO_SITE_RESUME", f"{file}에 맞는 사이트 등록 이력서가 설정에 없다")
-    rt.browser.call(rt.source.select_resume, title)
+    if not sess.ext:  # 사람인 지원서: 사이트 이력서를 다시 고른다. 외부 지원은 browser_upload로 파일을 붙인다
+        rt.browser.call(rt.source.select_resume, title)
     sess.resume = {"file": file, "title": title, "reason": reason.strip()[:300]}
     save_state(rt, sess)
     return ok({"file": file, "site_resume": title})

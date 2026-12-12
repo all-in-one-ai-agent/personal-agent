@@ -14,6 +14,7 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from test_site.company import register_company
 from test_site.data import ATTACHMENTS, DATA_DIR, LOC_CODES, RESUMES, load_site_data
 from test_site.records import Records
 
@@ -131,10 +132,7 @@ def create_app(config: SiteConfig | None = None) -> FastAPI:
             return render(request, "error.html", {"message": "삭제되었거나 존재하지 않는 공고입니다."}, status=404)
         return render(request, "view.html", {"p": p, "applied": rec_idx in records.applied_rec_idxs()})
 
-    @app.get("/company/{rec_idx}", response_class=HTMLResponse)
-    def company_site(request: Request, rec_idx: str):
-        # 가상 회사 채용 사이트 A · B · C형은 이슈 #9에서 만든다. 지금은 연결만 확인하는 빈 화면
-        return render(request, "company_stub.html", {"p": data.by_rec_idx(rec_idx)})
+    register_company(app, data, records, render)  # 가상 회사 채용 사이트 A · B · C형 (#9, test_site/company.py)
 
     # 즉시지원 ------------------------------------------------------------
     def apply_ctx(p, error=None):

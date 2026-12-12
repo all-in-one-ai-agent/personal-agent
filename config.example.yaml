@@ -8,7 +8,7 @@ route: none                   # 경로 기능 끔
 models:                       # 4번 문서 5장. 12/10 Claude API로 확인
   light: claude-haiku-5-5     # 메인 · judge · 메일 분류
   writer: claude-sonnet-5-5   # apply · 면접 준비
-  browser: claude-sonnet-5-5  # external_apply
+  browser: claude-haiku-5-5   # external_apply (12/12 Haiku · Sonnet 비교 후 Haiku)
 
 limits:                       # 4번 문서 2장 (추측값으로 시작, 테스트 후 조정)
   main_model_calls: 10

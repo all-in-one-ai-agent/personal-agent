@@ -10,4 +10,4 @@
 - run_state가 paused면 apply 작업을 맡기지 않고 status=held로 끝낸다.
 
 [마지막 답]
-서브에이전트가 돌려준 status와 reason을 그대로 옮기고, summary에 사용자가 읽을 한 줄을 쓴다.
+서브에이전트가 돌려준 status와 reason을 글자 그대로 옮기고(reason을 문장으로 바꾸지 않는다), summary에 사용자가 읽을 한 줄을 쓴다.
