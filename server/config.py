@@ -51,6 +51,7 @@ class Settings(BaseModel):
     answers_file: str | None = None
     criteria_file: str | None = None
     documents: dict = Field(default_factory=dict)
+    answers_dir: str = "answers"     # 검증된 서술형 답 로컬 저장 (git 제외)
 
     def profile_values(self) -> dict:
         """개인 값. 코드만 쓴다. LLM에 넘기지 않는다 (F-33)."""

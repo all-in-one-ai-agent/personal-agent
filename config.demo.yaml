@@ -31,3 +31,6 @@ documents:
   tags:
     resume_data.md: [데이터분석]
     resume_planner.md: [게임기획]
+  site_resumes:                # 이력서 파일 → 사이트에 등록된 이력서 제목 (#7)
+    resume_data.md: 데이터 분석 이력서
+    resume_planner.md: 게임 기획 이력서

@@ -48,3 +48,23 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def insert_test_postings(conn, ids: list[str]) -> dict[str, str]:
+    """test_data/postings의 가상 공고를 수집된 공고처럼 넣는다 (테스트 사이트 상세 화면과 같은 칸). 채점 · 테스트용."""
+    from server.jobs.collect import _detail_columns
+
+    repo.upsert_source(conn, "test_site", "test", "http://127.0.0.1:8800")
+    out = {}
+    for gid in ids:
+        p = yaml.safe_load((ROOT / "test_data/postings" / f"{gid}.yaml").read_text(encoding="utf-8"))
+        summary = {"경력": p.get("experience_text"), "학력": p.get("education_text"), "근무형태": p.get("employment_type"),
+                   "급여": p.get("salary_text"), "근무지역": p.get("location"), "사원수": p.get("company_size_text"),
+                   "마감일": p.get("deadline") or "상시채용"}
+        summary = {k: str(v) for k, v in summary.items() if v is not None}
+        cols = _detail_columns(summary, p["detail_text"])
+        row = repo.upsert_posting(conn, "test_site", p["external_id"], p["title"], p["company"],
+                                  f"http://127.0.0.1:8800/zf_user/jobs/relay/view?rec_idx={p['external_id']}",
+                                  raw={"summary": summary}, apply_method=p.get("apply_method", "platform"), **cols)
+        out[gid] = str(row["id"])
+    return out

@@ -49,6 +49,9 @@ documents:                    # F-02
   tags:
     resume_data.pdf: [데이터분석]
     resume_planner.pdf: [게임기획]
+  site_resumes:                # 이력서 파일 → 사람인에 등록한 이력서 제목 (#7). 제목은 사람인 화면 그대로
+    resume_data.pdf: 데이터 분석 이력서
+    resume_planner.pdf: 게임 기획 이력서
 
 answers:                      # F-04
   입사 가능 시기: 즉시

@@ -3,6 +3,7 @@
     python eval/run.py --set judge                 # 30건 전부
     python eval/run.py --set judge --ids p01,p21   # 일부만
     python eval/run.py --set judge --limit 3
+    python eval/run.py --set apply --ids p01,r02   # 사람인 즉시지원 (#7, eval/apply_eval.py)
 
 임시 DB 스키마에 골든셋 공고를 넣고, 규칙 판정 → judge 에이전트를 돌린 뒤 스키마를 지운다.
 키워드 정답률을 30건 전부로 재려고 기본은 규칙에서 제외된 공고도 judge에 보낸다 (--flow면 실제 흐름대로).
@@ -33,33 +34,12 @@ def load_yaml(path: Path):
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def insert_golden_postings(conn, ids: list[str]) -> dict[str, str]:
-    """골든셋 공고를 수집된 공고처럼 넣는다 (테스트 사이트 상세 화면과 같은 칸)."""
-    from server.db import repo
-    from server.jobs.collect import _detail_columns
-
-    repo.upsert_source(conn, "test_site", "test", "http://127.0.0.1:8800")
-    out = {}
-    for gid in ids:
-        p = load_yaml(ROOT / "test_data/postings" / f"{gid}.yaml")
-        summary = {"경력": p.get("experience_text"), "학력": p.get("education_text"), "근무형태": p.get("employment_type"),
-                   "급여": p.get("salary_text"), "근무지역": p.get("location"), "사원수": p.get("company_size_text"),
-                   "마감일": p.get("deadline") or "상시채용"}
-        summary = {k: str(v) for k, v in summary.items() if v is not None}
-        cols = _detail_columns(summary, p["detail_text"])
-        row = repo.upsert_posting(conn, "test_site", p["external_id"], p["title"], p["company"],
-                                  f"http://127.0.0.1:8800/zf_user/jobs/relay/view?rec_idx={p['external_id']}",
-                                  raw={"summary": summary}, **cols)
-        out[gid] = str(row["id"])
-    return out
-
-
 def run_judge(args) -> dict:
     from server.db import repo
     from server.db.conn import connection
     from server.db.testing import temp_schema
     from server.jobs.judge import judge_posting
-    from server.jobs.seed import load_criteria_file, seed_criteria
+    from server.jobs.seed import insert_test_postings, load_criteria_file, seed_criteria
     from server.tracking.run import start_run
 
     settings = load_settings(args.config)
@@ -72,7 +52,7 @@ def run_judge(args) -> dict:
     with temp_schema(prefix="eval"):
         with connection() as conn:
             seed_criteria(conn, load_criteria_file(settings.criteria_file))
-            posting_ids = insert_golden_postings(conn, ids)
+            posting_ids = insert_test_postings(conn, ids)
         for gid in ids:
             pid = posting_ids[gid]
             g = gold[gid]
@@ -152,17 +132,19 @@ def summarize(rows: list[dict], settings) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="judge", choices=["judge"])
+    ap.add_argument("--set", default="judge", choices=["judge", "apply"])
     ap.add_argument("--config", default="config.demo.yaml")
     ap.add_argument("--ids", help="골든셋 ID 쉼표 목록 (예: p01,p21)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--flow", action="store_true", help="실제 흐름대로: 규칙에서 제외되면 LLM을 부르지 않음")
     ap.add_argument("--out", default=str(ROOT / "eval_results"))
     args = ap.parse_args()
-
-    result = run_judge(args)
     out = Path(args.out)
     out.mkdir(exist_ok=True)
+    if args.set == "apply":
+        return main_apply(args, out)
+
+    result = run_judge(args)
     path = out / f"judge_{datetime.now():%Y%m%d_%H%M}.json"
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     v, k = result["verdict_accuracy"], result["criteria_accuracy"]["keyword"]
@@ -171,6 +153,25 @@ def main() -> int:
     print(f"토큰 {result['tokens_total']} · LLM 공고당 {result['tokens_per_llm_posting']}")
     if result["injection_check"]:
         print(f"주입 공고 {result['injection_check']}")
+    print(f"저장: {path}")
+    return 0
+
+
+def main_apply(args, out: Path) -> int:
+    from eval.apply_eval import review_markdown, run_apply
+
+    result = run_apply(args)
+    stamp = f"{datetime.now():%Y%m%d_%H%M}"
+    path = out / f"apply_{stamp}.json"
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    (out / f"apply_review_{stamp}.md").write_text(review_markdown(result), encoding="utf-8")
+    for r in result["rows"]:
+        print(f"{r['posting_id']} {r['company']} '{r['title']}' → {r['status']} 이력서 {r['resume_file']} "
+              f"({r['by']}, {r['seconds']}s) {r['reason'] or ''}")
+    ra, aa = result["resume_accuracy"], result["answers_auto_pass"]
+    print(f"\n이력서 {ra['hit']}/{ra['total']} · 서술형 자동 통과 {aa['hit']}/{aa['total']} · 상태 {result['status_counts']}")
+    print(f"사이트 확인 {result['site_checks']} · 홈페이지 지원이라 뺀 공고 {result['skipped_homepage']}")
+    print(f"토큰 {result['tokens']} · 공고당 {result['tokens_per_posting']}")
     print(f"저장: {path}")
     return 0
 
