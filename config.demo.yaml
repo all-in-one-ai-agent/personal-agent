@@ -18,12 +18,20 @@ limits:
   approval_wait_minutes: 5
   mail_poll_minutes: 10
   interview_minutes: 60       # 메일에 끝 시각이 없을 때 면접 길이 (일정 충돌 판정, #8)
+  prep_model_calls: 12        # interview_prep 호출 상한 (#10)
+  prep_questions: 10          # 면접 준비 질문 수 (F-27)
+  llm_retries: 1              # 판정 LLM 실패 시 다시 시도 (N-12)
+  apply_per_cycle: 20         # 한 회차 지원 상한 (N-14)
 db:                           # Postgres 연결 풀 (#3). 연결은 .env DATABASE_URL (세션 풀러)
   pool_min: 1
   pool_max: 5
 
 writing_style: {tone: 존댓말, max_chars: 500, no_em_dash: true}
 browser_profile_dir: ./browser_profile_demo
+prep_dir: ./prep                         # 면접 준비 문서 (#10)
+checkpoint_file: ./checkpoints.sqlite    # 에이전트 대화 체크포인트 (#10)
+server_host: 127.0.0.1                   # 앱 서버는 로컬에서만 (#10)
+server_port: 8765
 profile_file: test_data/persona/profile.yaml
 answers_file: test_data/persona/answers.yaml
 criteria_file: test_data/persona/criteria.yaml
