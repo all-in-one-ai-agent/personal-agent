@@ -31,6 +31,8 @@ class Limits(BaseModel):
     prep_questions: int = 10           # 예상 질문 수 (F-27)
     llm_retries: int = 1               # 판정 · 메일 · 면접 준비 LLM 오류 재시도 (N-12). 제출 단계는 재시도 안 함
     apply_per_cycle: int = 20          # 공고 처리 1회차에 지원하는 최대 건수 (#10)
+    source_request_sec: float = 3.0    # 실제 사이트 요청 사이 최소 간격 (N-08, #11)
+    mail_lookback_days: int = 3        # 실제 메일함을 처음 읽을 때 며칠 전부터 (#11)
 
 
 class DB(BaseModel):
@@ -62,6 +64,11 @@ class Settings(BaseModel):
     checkpoint_file: str = "checkpoints.sqlite"   # LangGraph 체크포인터 (git 제외, #10)
     server_host: str = "127.0.0.1"   # 앱 서버는 로컬에서만 연다 (#10)
     server_port: int = 8765
+    google_client_file: str = "secrets/google_client.json"   # 데스크톱 앱 OAuth 클라이언트 (사용자가 만듦, git 제외, #11)
+    google_token_file: str = "secrets/google_token.json"     # 동의 후 저장되는 토큰 (git 제외)
+    external_allow_real: bool = False   # 외부 지원에서 실제 회사 사이트(https)를 열지. 끄면 로컬 주소만 (#11)
+    saramin_profile_dir: str = "./browser_profile_chrome"   # 사람인용 크롬 프로필 (git 제외). 구글 로그인이 여기 남는다 (#11)
+    saramin_browser_channel: str = "chrome"   # 사용자 PC에 깔린 크롬. 사람인은 Playwright 기본 브라우저 접속을 끊는다
 
     def path(self, value: str) -> Path:
         q = Path(value)

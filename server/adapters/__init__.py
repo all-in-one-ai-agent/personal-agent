@@ -10,5 +10,8 @@ def get_job_source(source_id: str, settings, *, headless: bool = True) -> JobSou
 
         return TestSiteSource(settings.test_site_url, settings.browser_profile_dir, headless=headless)
     if source_id == "saramin":
-        raise NotImplementedError("SaraminSource는 이슈 #11 (실제 연결)")
+        from server.adapters.saramin import SaraminSource
+
+        return SaraminSource(settings.path(settings.saramin_profile_dir), channel=settings.saramin_browser_channel or None,
+                             min_interval_sec=settings.limits.source_request_sec)
     raise ValueError(f"알 수 없는 출처: {source_id}")

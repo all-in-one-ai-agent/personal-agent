@@ -6,6 +6,8 @@
     python -m server.cli approvals                              # 승인 대기 목록
     python -m server.cli approve <승인 ID> approve|reject|continue|pause|accept [--note ..] [--days N]
     python -m server.cli demo    --config config.demo.yaml      # 시연: 테스트 사이트를 띄우고 수집 → 판정 → 지원 → 메일 → 면접 준비
+    python -m server.cli saramin-login                          # 처음 한 번: 에이전트 크롬 창에서 사용자가 직접 사람인 로그인 (#11)
+    python -m server.cli google-login                           # Google 동의 · 다시 연결 (Gmail 읽기 · 캘린더 일정, #11)
 
 실제 사이트로 제출하지 않는다. demo는 로컬 테스트 사이트(127.0.0.1)에만 지원한다.
 """
@@ -27,7 +29,8 @@ def _print(obj) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m server.cli")
-    ap.add_argument("command", choices=["serve", "collect", "process", "mail", "prep", "approvals", "approve", "demo"])
+    ap.add_argument("command", choices=["serve", "collect", "process", "mail", "prep", "approvals", "approve", "demo",
+                                            "saramin-login", "google-login"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--config", default=None, help="설정 파일 (기본 config.yaml)")
     ap.add_argument("--note")
@@ -50,6 +53,23 @@ def main(argv: list[str] | None = None) -> int:
         from server.demo import run_demo
 
         _print(run_demo(settings, postings=a.postings.split(",") if a.postings else None, apply_limit=a.apply_limit))
+        return 0
+    if a.command == "saramin-login":
+        from server.adapters.saramin import SaraminSource
+
+        # 구글 로그인을 프로필에 남기는 게 목적이다. 사람인 로그인은 창을 닫으면 풀리지만, 서버가 다시 열 때 자동으로 한다
+        src = SaraminSource(settings.path(settings.saramin_profile_dir), channel=settings.saramin_browser_channel or None)
+        try:
+            print("크롬 창에서 직접 '구글로 로그인'을 눌러 줘 (최대 10분). 에이전트는 아무것도 입력하지 않는다")
+            ok = src.wait_for_login()
+        finally:
+            src.close()
+        print("로그인 확인" if ok else "로그인을 확인하지 못했다")
+        return 0 if ok else 1
+    if a.command == "google-login":
+        from server.adapters.google import login
+
+        _print(login(settings))
         return 0
     if a.command == "approvals":
         from server.db import repo

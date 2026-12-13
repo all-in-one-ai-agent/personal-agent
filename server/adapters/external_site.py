@@ -3,7 +3,8 @@
 사람인 공고의 '홈페이지 지원' 버튼으로 열린 새 창(팝업)을 쓴다. 사이트마다 구조가 달라 선택자를 미리 정하지 않는다.
 화면의 입력 · 이동 요소에 번호(data-agent-ref)를 붙여 돌려주고, 에이전트는 그 번호(ref)로 가리킨다.
 - 브라우저 전용 스레드에서만 부른다 (server/adapters/browser.py)
-- 지금은 로컬 테스트 사이트만 연다(allowed_hosts). 실제 회사 사이트 연결은 #11에서 사용자 확인 뒤
+- 기본은 로컬 테스트 사이트만 연다(allowed_hosts). 설정 external_allow_real을 켜면 https 회사 사이트도 연다 (#11).
+  어느 쪽이든 사이트마다 첫 제출은 control_gate 규칙 5로 사용자 승인을 받는다
 - 판단(누를지 · 체크할지)은 도구(server/tools/external_tools.py)가 한다. 여기는 화면 조작만
 """
 from __future__ import annotations
@@ -53,9 +54,10 @@ SNAPSHOT_JS = r"""() => {
 
 
 class ExternalSite:
-    def __init__(self, source, allowed_hosts: set[str] | None = None):
-        self.source = source            # TestSiteSource (사람인 쪽 브라우저 창)
+    def __init__(self, source, allowed_hosts: set[str] | None = None, *, allow_real: bool = False):
+        self.source = source            # 사람인 쪽 브라우저 창 (TestSiteSource · SaraminSource)
         self.allowed_hosts = allowed_hosts or LOCAL_HOSTS
+        self.allow_real = allow_real    # True면 https 주소는 호스트와 상관없이 연다
         self._page = None
 
     @property
@@ -65,8 +67,8 @@ class ExternalSite:
         return self._page
 
     def _check_host(self) -> None:
-        host = urlparse(self.page.url).hostname
-        if host not in self.allowed_hosts:
+        u = urlparse(self.page.url)
+        if u.hostname not in self.allowed_hosts and not (self.allow_real and u.scheme == "https"):
             url = self.page.url
             self.close_page()
             raise PermissionError(f"허용하지 않은 사이트: {url}")
@@ -77,7 +79,7 @@ class ExternalSite:
         self.close_page()
         src = self.source
         src._goto(f"/zf_user/jobs/relay/view?rec_idx={external_id}")
-        btn = src.page.locator("#btn_homepage")
+        btn = src.page.locator(getattr(src, "HOMEPAGE_BUTTON", "#btn_homepage")).first
         if not btn.count():
             raise LayoutChanged("'홈페이지 지원' 버튼이 없다")
         with src.page.context.expect_page() as info:

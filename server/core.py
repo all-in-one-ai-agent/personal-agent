@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from server.config import Settings
@@ -43,9 +43,9 @@ class Core:
         register_private_values(s.profile_values().values())
         self.browser = BrowserThread(timeout_sec=900)
         self.source = self._make_source()
-        external = ExternalSite(self.source) if self.source is not None else None
+        external = ExternalSite(self.source, allow_real=s.external_allow_real) if self.source is not None else None
         self.apply_rt = make_runtime(s, self.source, self.browser, external=external) if self.source else None
-        self.mail_rt = make_mail_runtime(s, source=self._make_mail_source())
+        self.mail_rt = make_mail_runtime(s, source=self._make_mail_source(), calendar=self._make_calendar())
         self.prep_rt = make_prep_runtime(s)
         return self
 
@@ -62,7 +62,12 @@ class Core:
                 self.browser.call(src.login_for_test, cfg.login_id, cfg.login_password)
             return src
         if "saramin" in s.sources:
-            log.warning("사람인 실제 연결은 #11에서. 지금은 판정까지만 한다")
+            from server.adapters import get_job_source
+
+            src = get_job_source("saramin", s)   # 로그아웃이면 '구글로 로그인'을 직접 누른다. 안 되면 알림
+            src.on_login_required = lambda reason: self.notify("source.login_required",
+                                                               {"source_id": "saramin", "reason": reason})
+            return src
         return None
 
     def _make_mail_source(self):
@@ -70,8 +75,64 @@ class Core:
             from server.adapters.mail_source import ReplayMailSource
 
             return ReplayMailSource(self.settings.path(self.settings.mail_replay_dir))
-        log.warning("메일 %s 연결은 #11에서. 지금은 메일을 읽지 않는다", self.settings.mail)
+        if self.settings.mail == "gmail":
+            from server.adapters.google import GmailSource, GoogleAuthRequired
+
+            try:
+                return GmailSource(self.settings)
+            except GoogleAuthRequired as e:
+                self._google_auth_needed(e)
+                return None
+        log.warning("모르는 메일 설정: %s. 메일을 읽지 않는다", self.settings.mail)
         return None
+
+    def _make_calendar(self):
+        if self.settings.calendar == "google":
+            from server.adapters.google import GoogleAuthRequired, GoogleCalendarSink
+
+            try:
+                return GoogleCalendarSink(self.settings)
+            except GoogleAuthRequired as e:
+                self._google_auth_needed(e)
+                return None   # make_mail_runtime이 로컬 캘린더로 대신한다. 다시 연결하면 바뀐다
+        return None
+
+    def _google_auth_needed(self, e: Exception) -> None:
+        log.warning("Google 연결 필요: %s", e)
+        self.notify("google.reauth_required", {"reason": str(e)[:200]})
+
+    # ------------------------------------------------------------ 다시 연결 (사용자가 직접 로그인 · 동의)
+    def saramin_login(self, timeout_sec: int = 600) -> dict:
+        """에이전트 크롬 창에 로그인 화면을 띄우고 사용자가 직접 로그인한다 (처음 한 번 · 구글이 다시 물을 때 · 캡차).
+        창은 닫지 않는다: 닫으면 사람인 로그인이 풀린다. 확인되면 출처를 다시 켠다."""
+        from server.adapters.saramin import SaraminSource
+
+        src = self.source
+        if not isinstance(src, SaraminSource):
+            return {"ok": False, "error": "사람인 출처를 쓰지 않는 설정"}
+
+        def job() -> bool:
+            return src.wait_for_login(timeout_sec)
+
+        ok = self.browser.call(job)
+        if ok:
+            with connection() as conn:
+                repo.set_source_status(conn, src.source_id, "active", None)
+        self.notify("source.login", {"source_id": src.source_id, "ok": ok})
+        return {"ok": ok}
+
+    def google_login(self) -> dict:
+        """'Google 다시 연결': 브라우저로 동의를 받고 메일 · 캘린더 어댑터를 새로 만든다."""
+        from server.adapters.google import login
+
+        r = login(self.settings)
+        if r.get("ok") and self.mail_rt is not None:
+            self.mail_rt.source = self._make_mail_source() or self.mail_rt.source
+            cal = self._make_calendar()
+            if cal is not None:
+                self.mail_rt.calendar = cal
+        self.notify("google.connected" if r.get("ok") else "google.reauth_required", {k: v for k, v in r.items() if k != "ok"})
+        return r
 
     def close(self) -> None:
         if self.browser:
@@ -90,6 +151,8 @@ class Core:
             return {"job": name, "run_id": run_id, "result": result}
         except Exception as e:  # noqa: BLE001 (작업 하나가 죽어도 스케줄러는 계속)
             log.exception("작업 %s 실패", name)
+            if type(e).__name__ == "GoogleAuthRequired":
+                self._google_auth_needed(e)
             self.notify("run.finished", {"job": name, "status": "failed", "error": str(e)[:200]})
             return {"job": name, "error": f"{type(e).__name__}: {e}"[:300]}
         finally:
@@ -121,7 +184,17 @@ class Core:
 
         if self.mail_rt is None or self.mail_rt.source is None:
             return {"job": "mail", "skipped": "메일 출처 없음"}
-        return self._run("mail", trigger, lambda: process_new_mail(self.mail_rt, None, until))
+        return self._run("mail", trigger, lambda: process_new_mail(self.mail_rt, self._mail_start(), until))
+
+    def _mail_start(self) -> datetime | None:
+        """실제 메일함은 마지막으로 처리한 메일 이후만 읽는다. 처음이면 limits.mail_lookback_days 전부터. 재현은 처음부터."""
+        if self.settings.mail == "replay":
+            return None
+        with connection() as conn:
+            row = repo._one(conn, "select max(received_at) as at from emails")
+        if row and row["at"]:
+            return row["at"] - timedelta(minutes=1)   # 경계 메일은 처리 기록(gmail_message_id)으로 거른다
+        return datetime.now(UTC) - timedelta(days=self.settings.limits.mail_lookback_days)
 
     def prep(self, trigger: str = "manual", limit: int = 5) -> dict:
         from server.jobs.prep import run_prep

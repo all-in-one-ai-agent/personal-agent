@@ -76,6 +76,19 @@ python -m server.cli approve <승인 ID> approve|reject
 
 앱 접속 토큰은 환경 변수 `AGENT_SERVER_TOKEN` 또는 처음 켤 때 만드는 `secrets/server_token`입니다. 스케줄: 수집 `collect_interval_min`(기본 90분), 메일 · 면접 준비 10분, 애매 공고 묶음 알림 20:00, 멈춤 기한 확인 10분, 마감 지난 공고 원문 정리 04:00.
 
+## 실제 연결 (사람인 · Gmail · Google 캘린더)
+
+`config.yaml`에서 `sources: [saramin]`, `mail: gmail`, `calendar: google`로 둡니다. 처음 한 번만 아래를 직접 합니다.
+
+```bash
+python -m server.cli saramin-login   # 에이전트 크롬 창에서 '구글로 로그인'을 직접 누른다 (구글 로그인이 프로필에 남는다)
+python -m server.cli google-login    # Gmail 읽기 · 캘린더 일정 동의 (secrets/google_client.json 필요)
+```
+
+- 사람인은 PC에 깔린 크롬을 보이는 창으로 씁니다. 사람인 로그인은 창을 닫으면 풀리므로, 서버가 창을 다시 열 때 에이전트가 '구글로 로그인'을 누릅니다. 구글이 계정 선택 · 비밀번호를 물으면 멈추고 앱에 알립니다 (`source.login_required`)
+- Google OAuth 클라이언트: Google Cloud 콘솔에서 Gmail API · Calendar API를 켜고 "데스크톱 앱" OAuth 클라이언트를 만들어 `secrets/google_client.json`으로 저장합니다. 토큰이 만료되면 앱에 `google.reauth_required`가 오고 `google-login`으로 다시 연결합니다
+- 실제 제출은 사이트별 첫 제출을 승인 카드로 확인한 뒤에 합니다 (N-03 규칙 5)
+
 ## 재현 (심사용)
 
 실제 사람인 · Gmail 계정 없이 테스트 채용 사이트와 테스트 메일 재생으로 전 흐름을 돌립니다. 설정은 `config.demo.yaml`, 가상 구직자와 테스트 데이터는 `test_data/`, 정답은 `golden/`에 있습니다.

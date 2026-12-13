@@ -62,13 +62,13 @@ def task_message(m) -> str:
 
 def process_email(message_id: str, rt: MailRuntime) -> dict:
     """메일 한 통. 이미 처리한 메일은 건너뛴다 (emails.gmail_message_id 고유)."""
+    with connection() as conn:   # 처리한 메일은 본문을 다시 받지 않는다 (Gmail 호출 절약)
+        if repo._one(conn, "select id from emails where gmail_message_id = %s", (message_id,)):
+            return {"message_id": message_id, "status": "skipped", "reason": "이미 처리함"}
     m = rt.source.get(message_id)
     if m is None:
         return {"message_id": message_id, "status": "failed", "reason": "메일 없음"}
     out = {"message_id": message_id, "subject": m.subject}
-    with connection() as conn:
-        if repo._one(conn, "select id from emails where gmail_message_id = %s", (message_id,)):
-            return {**out, "status": "skipped", "reason": "이미 처리함"}
     token = mail_tools.current_mail.set(rt)
     try:
         rt.seen[message_id] = m

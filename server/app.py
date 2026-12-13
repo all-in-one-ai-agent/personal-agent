@@ -171,6 +171,12 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
                 return {"ok": False, "error": "kind는 collect · mail · process · prep · all"}
             asyncio.get_running_loop().run_in_executor(None, job, "manual")
             return {"ok": True, "data": {"started": data.get("kind")}}
+        if kind == "connect.saramin":   # 사용자가 보이는 창에서 직접 로그인 (최대 10분)
+            asyncio.get_running_loop().run_in_executor(None, c.saramin_login)
+            return {"ok": True, "data": {"started": "saramin_login"}}
+        if kind == "connect.google":    # 'Google 다시 연결': 브라우저 동의 화면
+            asyncio.get_running_loop().run_in_executor(None, c.google_login)
+            return {"ok": True, "data": {"started": "google_login"}}
         if kind == "criteria.save":
             with connection() as conn:  # 칸 이름은 표에 있는 것만 (SQL에 이름이 들어가므로)
                 cols = {r[0] for r in conn.execute("""select column_name from information_schema.columns
