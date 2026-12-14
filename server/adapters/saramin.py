@@ -33,6 +33,7 @@ from server.adapters.job_source import (
     SearchQuery,
     SessionStatus,
     SourceBlocked,
+    SourceError,
 )
 from server.adapters.test_site import _acquire_playwright, _release_playwright, flow_signature, loc_codes
 from server.jobs.parse import strip_platform_text
@@ -277,13 +278,27 @@ class SaraminSource(JobSource):
         pages = max(1, math.ceil(total / PAGE_SIZE)) if total else page
         return SearchPage(items=items, page=page, pages=pages)
 
+    def _post_detail(self, external_id: str, tries: int = 2):
+        """상세 요약 요청. 연결이 끊기면(ECONNRESET 등, 12/14 실제 발생) 한 번 더 해 보고, 그래도 안 되면 SourceError로
+        올려 그 공고만 건너뛰게 한다."""
+        for i in range(tries):
+            self._wait_turn()
+            try:
+                return self.page.request.post(
+                    BASE_URL + "/zf_user/jobs/relay/view-ajax",
+                    form={"rec_idx": external_id, "rec_seq": "0", "view_type": "search"},
+                    # 공고 화면에서 부르는 요청이라 Referer가 없으면 404를 준다 (12/13 실제 확인)
+                    headers={"X-Requested-With": "XMLHttpRequest",
+                             "Referer": f"{BASE_URL}/zf_user/jobs/relay/view?rec_idx={external_id}"},
+                )
+            except Exception as e:  # playwright Error: 네트워크 오류
+                if i + 1 >= tries:
+                    raise SourceError(f"{external_id}: 상세 요청 실패 ({str(e).splitlines()[0][:120]})") from e
+                log.warning("사람인 상세 요청 실패, 다시 시도: %s", str(e).splitlines()[0][:120])
+                time.sleep(self.min_interval_sec)
+
     def fetch_detail(self, external_id: str) -> PostingDetail:
-        self._wait_turn()
-        res = self.page.request.post(
-            BASE_URL + "/zf_user/jobs/relay/view-ajax",
-            form={"rec_idx": external_id, "rec_seq": "0", "view_type": "search"},
-            headers={"X-Requested-With": "XMLHttpRequest"},
-        )
+        res = self._post_detail(external_id)
         html = res.text()
         self._check_response(res.status, res.url, html)
         if res.status == 404:
@@ -356,6 +371,9 @@ class SaraminSource(JobSource):
         return False
 
     # 즉시지원 지원서 ------------------------------------------------------------
+    # 이력서 목록은 틀(ul)이 먼저 뜨고 항목(li)이 늦게 채워진다. 틀만 보고 찾으면 '목록에 없음'이 된다 (12/14 실제 확인)
+    RESUME_ITEM = "ul.list_resume li span.title span.inner"
+
     def open_apply_form(self, external_id: str) -> dict:
         """지원서 페이지(/zf_user/member/apply)를 연다. '사람인 이력서로 지원'을 고르고 기본 이력서를 확정해 둔다
         (select_resume이 '이력서 변경'으로 다시 고른다). 제출하지 않는다."""
@@ -372,7 +390,7 @@ class SaraminSource(JobSource):
         mode = p.locator(".area_btn_form button", has_text="사람인 이력서로 지원")
         if mode.count():
             mode.first.click()
-            p.wait_for_selector("ul.list_resume", timeout=10000)
+            p.wait_for_selector(self.RESUME_ITEM, timeout=10000)
             self._resume_titles = [t.strip() for t in p.locator("ul.list_resume span.title span.inner").all_inner_texts()]
             p.locator(RESUME_DONE).first.click()
             p.wait_for_timeout(800)
@@ -401,7 +419,7 @@ class SaraminSource(JobSource):
             change.first.click()
         else:
             p.locator(".area_btn_form button", has_text="사람인 이력서로 지원").first.click()
-        p.wait_for_selector("ul.list_resume", timeout=10000)
+        p.wait_for_selector(self.RESUME_ITEM, timeout=10000)
         item = p.locator("ul.list_resume li").filter(has=p.locator("span.title span.inner", has_text=title))
         exact = [i for i in range(item.count())
                  if item.nth(i).locator("span.title span.inner").inner_text().strip() == title]

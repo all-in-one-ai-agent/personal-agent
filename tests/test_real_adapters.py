@@ -89,6 +89,73 @@ def test_block_detection():
     assert not is_blocked_page("https://www.saramin.co.kr/zf_user/search/recruit?searchword=block", "<div>목록</div>")
 
 
+def test_fetch_detail_sends_referer():
+    """사람인은 Referer 없는 상세 요청에 404를 준다 (12/13 실제 확인). 공고 화면 주소를 붙여 보낸다."""
+    from server.adapters.job_source import PostingNotFound
+
+    sent = {}
+
+    class Res:
+        status, url = 404, "https://www.saramin.co.kr/zf_user/jobs/relay/view-ajax"
+
+        def text(self):
+            return ""
+
+    class Request:
+        def post(self, url, form, headers):
+            sent.update(url=url, form=form, headers=headers)
+            return Res()
+
+    class Page:
+        request = Request()
+
+    src = object.__new__(SaraminSource)
+    src._page, src.min_interval_sec, src._last_request = Page(), 0, 0.0
+    with pytest.raises(PostingNotFound):
+        src.fetch_detail("123")
+    assert sent["headers"]["Referer"].endswith("/zf_user/jobs/relay/view?rec_idx=123")
+    assert sent["form"]["rec_idx"] == "123"
+
+
+def test_fetch_detail_network_error_retries_then_source_error():
+    """연결이 끊기면(ECONNRESET, 12/14 실제 발생) 한 번 더 해 보고, 계속 실패하면 SourceError로 그 공고만 건너뛴다."""
+    from server.adapters.job_source import PostingNotFound, SourceError
+
+    calls = []
+
+    class Res:
+        status, url = 404, "https://www.saramin.co.kr/zf_user/jobs/relay/view-ajax"
+
+        def text(self):
+            return ""
+
+    def page_with(fail_times):
+        class Request:
+            def post(self, url, form, headers):
+                calls.append(1)
+                if len(calls) <= fail_times:
+                    raise RuntimeError("APIRequestContext.post: socket hang up (ECONNRESET)")
+                return Res()
+
+        class Page:
+            request = Request()
+        return Page()
+
+    src = object.__new__(SaraminSource)
+    src.min_interval_sec, src._last_request = 0, 0.0
+
+    src._page = page_with(1)  # 한 번 실패 → 재시도에서 응답
+    with pytest.raises(PostingNotFound):
+        src.fetch_detail("123")
+    assert len(calls) == 2
+
+    calls.clear()
+    src._page = page_with(5)  # 계속 실패
+    with pytest.raises(SourceError, match="상세 요청 실패"):
+        src.fetch_detail("123")
+    assert len(calls) == 2
+
+
 # ------------------------------------------------------------------ Google (가짜 서비스)
 class _Req:
     def __init__(self, value=None, error=None):
