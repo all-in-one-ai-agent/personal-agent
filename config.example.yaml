@@ -66,9 +66,9 @@ profile:                      # F-33. LLM에는 키 이름만 보인다
   certificates: []
   languages: []
 
-documents:                    # F-02
+documents:                    # F-02. 앱 설정 > 서류에서 올리면 이 폴더에 저장 (#31)
   folder: C:/JobAgent/docs
-  tags:
+  tags:                        # 처음 한 번 서류 폴더의 agent_documents.yaml로 옮겨지고, 그 뒤로는 그 파일(앱에서 고침)을 쓴다
     resume_data.pdf: [데이터분석]
     resume_planner.pdf: [게임기획]
   site_resumes:                # 이력서 파일 → 사람인에 등록한 이력서 제목 (#7). 제목은 사람인 화면 그대로

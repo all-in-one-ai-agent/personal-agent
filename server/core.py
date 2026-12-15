@@ -167,7 +167,7 @@ class Core:
     def run_state(self) -> dict:
         with connection() as conn:
             st = repo.get_app_settings(conn)
-        return {"run_state": st["run_state"], "paused_until": st["paused_until"]}
+        return {"run_state": st["run_state"], "paused_until": st["paused_until"], "auto_submit": st["auto_submit"]}
 
     # ------------------------------------------------------------ 작업 (4번 문서 6장)
     def collect(self, trigger: str = "manual", then_process: bool = True) -> dict:

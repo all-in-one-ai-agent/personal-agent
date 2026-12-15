@@ -25,6 +25,7 @@ from server.control.gate import Control, GateInput, control_gate
 from server.db import repo
 from server.db.conn import connection
 from server.db.repo import ok
+from server.documents import ORIGINAL_EXTS, doc_folder, load_index  # noqa: F401 (ORIGINAL_EXTS · doc_folder는 다른 모듈도 여기서 가져감)
 from server.tools.judge_tools import posting_view
 
 MASK_KEYS = ("name", "name_en", "phone", "email", "home_address", "birth_date")  # 서류에서 가리는 개인 값
@@ -84,17 +85,12 @@ def _session(posting_id: str) -> ApplySession | dict:
 
 
 # ------------------------------------------------------------------ 서류
-def doc_folder(settings: Settings) -> Path:
-    p = Path(settings.documents.get("folder", "docs"))
-    return p if p.is_absolute() else ROOT / p
+# 폴더 위치 · 태그 · 묶음은 server/documents.py가 맡는다 (#31: 서류 폴더의 agent_documents.yaml을 매번 읽음, 없으면 config.yaml)
 
 
 def resume_files(settings: Settings) -> dict[str, list[str]]:
     """직무 태그가 붙은 서류 = 이력서."""
-    return dict(settings.documents.get("tags") or {})
-
-
-ORIGINAL_EXTS = (".pdf", ".docx", ".doc", ".hwp", ".hwpx", ".pptx", ".zip")
+    return load_index(settings)["tags"]
 
 
 def original_file(settings: Settings, file: str) -> Path | str:
@@ -115,7 +111,7 @@ def original_file(settings: Settings, file: str) -> Path | str:
 
 def portfolio_files(settings: Settings, resume_file: str) -> tuple[str, list[Path]] | str:
     """고른 이력서에 맞는 포트폴리오 묶음 (documents.portfolio_sets). (zip 이름, 원본 경로들) 또는 이유 글."""
-    for name, spec in (settings.documents.get("portfolio_sets") or {}).items():
+    for name, spec in load_index(settings)["portfolio_sets"].items():
         if resume_file in (spec.get("resumes") or []):
             paths = []
             for f in spec.get("files") or []:

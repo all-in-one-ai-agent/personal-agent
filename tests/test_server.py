@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from server.config import ROOT
 from tests.test_apply import FakeVerify
 
 
@@ -463,3 +464,42 @@ def test_app_applications_captures_settings(env, monkeypatch, tmp_path):
     with connection() as conn:
         assert repo.get_app_settings(conn)["auto_submit"] is (not before)
         repo.update_app_settings(conn, auto_submit=before)
+
+
+def test_app_documents_upload_and_tags(env, monkeypatch, tmp_path):
+    """앱에서 서류 올리기 · 폴더 상태 · 태그 바꾸기 · 지우기 (#31). 서류 폴더는 임시 폴더."""
+    from fastapi.testclient import TestClient
+
+    from server.app import create_app
+
+    monkeypatch.setenv("AGENT_SERVER_TOKEN", "t0k")
+    folder = tmp_path / "docs"
+    settings = env.settings.model_copy(update={"documents": {"folder": str(folder), "tags": {"old.md": ["데이터"]}}})
+    pdf = (ROOT / "test_data/persona/docs/resume_data.pdf").read_bytes()
+    H = {"Authorization": "Bearer t0k"}
+
+    def reply(ws):
+        for _ in range(30):
+            m = ws.receive_json()
+            if m["type"] == "reply":
+                return m["data"]
+        raise AssertionError("reply 없음")
+
+    with TestClient(create_app(settings, core=StubCore(), scheduler=False, poll_sec=0.2)) as c:
+        assert c.post("/api/documents", files=[("files", ("cv.pdf", pdf))]).status_code == 401
+        r = c.post("/api/documents", headers=H, files=[("files", ("cv.pdf", pdf)), ("files", ("x.exe", b"1"))]).json()
+        assert [x["ok"] for x in r["saved"]] == [True, False]
+        assert (folder / "cv.pdf").is_file() and (folder / "cv.md").is_file()
+        assert (folder / "agent_documents.yaml").is_file()               # config.yaml 태그를 옮겨 옴
+        st = c.get("/api/documents", headers=H).json()
+        assert {d["file"] for d in st["documents"]} == {"cv.pdf"} and st["missing"] == [{"file": "old.md", "where": "직무 태그"}]
+        with c.websocket_connect("/ws?token=t0k") as ws:
+            ws.receive_json()
+            ws.send_json({"type": "documents.tags", "data": {"file": "cv.md", "tags": ["데이터", " 분석 "]}})
+            assert reply(ws)["data"]["tags"] == ["데이터", "분석"]
+            ws.send_json({"type": "documents.tags", "data": {"file": "old.md", "tags": []}})
+            reply(ws)
+            assert c.get("/api/settings", headers=H).json()["documents"]["resumes"] == {"cv.md": ["데이터", "분석"]}
+            ws.send_json({"type": "documents.trash", "data": {"file": "cv.pdf"}})
+            assert len(reply(ws)["data"]["moved"]) == 2
+        assert c.get("/api/documents", headers=H).json()["documents"] == []
