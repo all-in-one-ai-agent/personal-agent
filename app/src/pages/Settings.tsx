@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Ctx } from "../App";
 import { fmt, get } from "../api";
+import Documents from "../Documents";
 import { ConnectionRows } from "../Mode";
 
 type Criteria = {
@@ -138,22 +139,8 @@ export default function Settings({ ctx }: { ctx: Ctx }) {
       </section>
 
       <section className="panel">
-        <h2>서류 <span className="muted small">{d.documents.folder} · 보기만</span></h2>
-        <table className="docs">
-          <thead><tr><th>이력서</th><th>직무 태그</th><th>함께 올리는 포트폴리오</th></tr></thead>
-          <tbody>
-            {Object.entries(d.documents.resumes).map(([file, tags]) => {
-              const set = Object.entries(d.documents.portfolio_sets).find(([, v]) => v.resumes.includes(file));
-              return (
-                <tr key={file}>
-                  <td>{file.replace(/\.md$/, "")}<div className="muted small">원본 PDF를 올려요</div></td>
-                  <td>{tags.map((t) => <span key={t} className="tag">{t}</span>)}</td>
-                  <td>{set ? <><b>{set[0]}</b> · {set[1].files.length}개<div className="muted small">{set[1].files.join(", ")}</div></> : <span className="muted">없음</span>}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <h2>서류 <span className="muted small">이력서 · 포트폴리오를 올리면 이 PC에 저장하고, 에이전트가 지원할 때 골라 써요</span></h2>
+        <Documents ctx={ctx} />
       </section>
     </div>
   );

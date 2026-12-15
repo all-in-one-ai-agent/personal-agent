@@ -105,6 +105,8 @@ export default function App() {
             {agent?.connections?.length ? <ModeTag agent={agent} /> : null}
             <div className="as-title"><span className="as-dot" />{desc.title}</div>
             {desc.sub && <div className="as-sub">{desc.sub}</div>}
+            {agent?.auto_submit === false && <div className="as-sub as-ask">자동 지원 꺼짐 · 제출 전에 물어봐요</div>}
+            {agent?.auto_submit === true && <div className="as-sub as-auto">자동 지원 켜짐 · 묻지 않고 제출해요</div>}
           </div>
         )}
         <div className="side-foot">

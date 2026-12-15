@@ -17,12 +17,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from server import approvals, presence
+from server import approvals, documents, presence
 from server.config import ROOT, Settings
 from server.core import Core
 from server.db import repo
@@ -148,7 +148,7 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
     app = FastAPI(title="취업 비서 에이전트 서버", lifespan=lifespan)
     # 앱 화면은 file://(origin 'null') 또는 개발 서버(localhost:5173)에서 연다. 모든 요청은 토큰으로 막는다
     app.add_middleware(CORSMiddleware, allow_origins=["null", "http://localhost:5173", "http://127.0.0.1:5173"],
-                       allow_methods=["GET"], allow_headers=["Authorization"])
+                       allow_methods=["GET", "POST"], allow_headers=["Authorization"])
 
     def check(auth: str | None) -> None:
         if not auth or not secrets.compare_digest(auth.removeprefix("Bearer ").strip(), token):
@@ -244,13 +244,32 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
         with connection() as conn:
             st = repo.get_app_settings(conn)
             crit = repo.get_active_criteria(conn)
-        docs = settings.documents or {}
+        idx = documents.load_index(settings)     # #31: 서류 폴더의 agent_documents.yaml (없으면 config.yaml)
         sets = {k: {"resumes": v.get("resumes") or [], "files": v.get("files") or [], "zip": v.get("zip")}
-                for k, v in (docs.get("portfolio_sets") or {}).items()}
+                for k, v in idx["portfolio_sets"].items()}
         return _jsonable({"app_settings": st, "criteria": crit, "first_site_approval": settings.first_site_approval,
-                          "documents": {"folder": str(docs.get("folder", "")), "resumes": docs.get("tags") or {},
+                          "documents": {"folder": str(documents.doc_folder(settings)), "resumes": idx["tags"],
                                         "portfolio_sets": sets},
                           "profile_name": settings.profile_name})
+
+    @app.get("/api/documents")
+    def documents_state(authorization: str | None = Header(None)) -> dict:
+        """서류 폴더를 직접 훑은 상태 (#31). 파일 이름 · 크기 · 시각 · 경고만, 내용은 보내지 않는다."""
+        check(authorization)
+        return documents.scan(settings)
+
+    @app.post("/api/documents")
+    async def documents_upload(files: list[UploadFile] = File(...), authorization: str | None = Header(None)) -> dict:  # noqa: B008
+        """앱에서 올린 서류를 서류 폴더에 저장한다 (#31). 로컬 서버라 PC 밖으로 나가지 않는다."""
+        check(authorization)
+        out = []
+        for f in files:
+            data = await f.read(documents.MAX_BYTES + 1)
+            try:
+                out.append(await run_in_threadpool(documents.save_upload, settings, f.filename or "", data))
+            except ValueError as e:
+                out.append({"file": f.filename, "ok": False, "error": str(e)})
+        return {"saved": out, "state": await run_in_threadpool(documents.scan, settings)}
 
     async def handle(ws: WebSocket, msg: dict) -> dict:
         kind, data = msg.get("type"), msg.get("data") or {}
@@ -275,6 +294,20 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
         if kind == "connect.google":    # 'Google 다시 연결': 브라우저 동의 화면
             asyncio.get_running_loop().run_in_executor(None, c.google_login)
             return {"ok": True, "data": {"started": "google_login"}}
+        if kind == "documents.trash":      # #31: 서류 폴더 안 _trash로 옮긴다
+            return {"ok": True, "data": await run_in_threadpool(documents.trash_file, settings, data["file"])}
+        if kind == "documents.reextract":  # #31: 원본에서 .md 다시 만들기
+            return {"ok": True, "data": await run_in_threadpool(documents.reextract, settings, data["file"])}
+        if kind == "documents.tags":       # #31: 이력서 직무 태그 바꾸기 (빈 목록이면 이력서에서 뺀다)
+            idx = documents.ensure_index(settings)
+            name = documents.safe_name(data["file"])
+            tags = [str(t).strip() for t in data.get("tags") or [] if str(t).strip()]
+            if tags:
+                idx["tags"][name] = tags
+            else:
+                idx["tags"].pop(name, None)
+            documents.save_index(settings, idx)
+            return {"ok": True, "data": {"file": name, "tags": tags}}
         if kind == "settings.save":    # 자동화 수준 (F-03)
             bad = set(data) - SETTINGS_FROM_APP
             if bad:

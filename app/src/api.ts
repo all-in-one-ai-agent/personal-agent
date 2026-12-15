@@ -16,7 +16,9 @@ export async function connect(): Promise<Conn> {
   else {
     // 브라우저로 화면만 볼 때 (개발 서버 전용): 토큰은 개발 서버가 secrets/server_token에서 읽어 준다
     const token = await fetch("/__agent_token").then((r) => (r.ok ? r.text() : "")).catch(() => "");
-    conn = { base: "http://127.0.0.1:8765", token };
+    // ?port=8766 처럼 주면 다른 포트의 개발용 서버에 붙는다 (개발 서버 전용)
+    const port = new URLSearchParams(location.search).get("port") || "8765";
+    conn = { base: `http://127.0.0.1:${port}`, token };
   }
   return conn;
 }
@@ -27,6 +29,15 @@ export function captureUrl(name: string): string {
 
 export async function get<T = any>(path: string): Promise<T> {
   const r = await fetch(`${conn!.base}${path}`, { headers: { Authorization: `Bearer ${conn!.token}` } });
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+// 서류 올리기 (#31): 로컬 서버가 서류 폴더에 저장한다. PC 밖으로 나가지 않는다
+export async function uploadFiles<T = any>(files: File[]): Promise<T> {
+  const body = new FormData();
+  for (const f of files) body.append("files", f, f.name);
+  const r = await fetch(`${conn!.base}/api/documents`, { method: "POST", headers: { Authorization: `Bearer ${conn!.token}` }, body });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return r.json();
 }
@@ -129,7 +140,7 @@ export function dday(date?: string | null): string {
 export type AgentStatus = {
   scheduler: boolean; next_runs: Record<string, string | null>; running: string[];
   run_state: "active" | "paused" | "stopped"; paused_until: string | null; profile_name: string;
-  connections: Connection[];
+  connections: Connection[]; auto_submit?: boolean;
 };
 export type Connection = { area: string; key: string; label: string; real: boolean };
 
