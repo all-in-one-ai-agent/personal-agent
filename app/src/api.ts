@@ -124,3 +124,37 @@ export function dday(date?: string | null): string {
   const n = Math.ceil((+t - Date.now()) / 86400000);
   return n < 0 ? "마감" : n === 0 ? "오늘 마감" : `D-${n}`;
 }
+
+// 에이전트가 실제로 도는지 (/api/status, #27) --------------------------------
+export type AgentStatus = {
+  scheduler: boolean; next_runs: Record<string, string | null>; running: string[];
+  run_state: "active" | "paused" | "stopped"; paused_until: string | null; profile_name: string;
+};
+export const JOB: Record<string, string> = {
+  collect: "수집", process: "판정 · 지원", mail: "메일 확인", prep: "면접 준비", all: "전부",
+  review_batch: "애매 공고 묶음", check_pause: "멈춤 확인", cleanup: "원문 정리", saramin_login: "사람인 로그인", google_login: "Google 연결",
+};
+
+export function hhmm(ts?: string | null): string {
+  if (!ts) return "";
+  const d = new Date(ts);
+  const p = (n: number) => String(n).padStart(2, "0");
+  const today = new Date().toDateString() === d.toDateString();
+  return `${today ? "" : `${d.getMonth() + 1}/${d.getDate()} `}${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** 사이드바 · 보드에 쓰는 한 줄 상태: tone은 색(on 초록 · wait 노랑 · off 회색) */
+export function describe(st: AgentStatus | null): { tone: "on" | "wait" | "off"; title: string; sub: string } {
+  if (!st) return { tone: "off", title: "상태 확인 중…", sub: "" };
+  const running = st.running.map((j) => JOB[j] || j).join(" · ");
+  if (!st.scheduler) return {
+    tone: "off", title: "자동 실행 꺼짐",
+    sub: running ? `지금 ${running} 도는 중 (직접 실행)` : "화면만 보기. '지금 돌리기'로 직접 돌릴 때만 움직여요",
+  };
+  if (st.run_state === "stopped") return { tone: "off", title: "멈춤 (입사 확정)", sub: "수집 · 지원은 안 하고 메일만 확인해요" };
+  if (st.run_state === "paused") return {
+    tone: "wait", title: "새 지원 잠시 멈춤", sub: st.paused_until ? `${hhmm(st.paused_until)}에 다시 물어봐요` : "수집 · 메일은 계속 돌아요",
+  };
+  const next = [["collect", "수집"], ["mail", "메일"]].filter(([k]) => st.next_runs[k]).map(([k, l]) => `${l} ${hhmm(st.next_runs[k])}`);
+  return { tone: "on", title: running ? `${running} 도는 중` : "자동 실행 중", sub: next.length ? `다음 ${next.join(" · ")}` : "" };
+}

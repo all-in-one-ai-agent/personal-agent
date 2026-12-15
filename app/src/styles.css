@@ -27,7 +27,7 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .nav:hover { background: #e6e3dc; }
 .nav.on { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .nav-label { font-weight: 600; } .nav-hint { font-size: 12px; color: var(--ink3); }
-.side-foot { margin-top: auto; display: flex; gap: 10px; align-items: center; padding: 10px; border-top: 1px solid var(--line); }
+.side-foot { display: flex; gap: 10px; align-items: center; padding: 10px; border-top: 1px solid var(--line); }
 .foot-main { font-size: 12px; font-weight: 600; } .foot-sub { font-size: 12px; color: var(--ink3); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); }
 .dot.up { background: #3a9a6e; } .dot.down, .dot.connecting { background: #d0a03a; } .dot.error { background: var(--red); }
@@ -143,3 +143,17 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 60; }
 .toast { background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 13px; max-width: 360px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
 .toast.err { background: var(--red); }
+
+/* 에이전트 실행 상태 (#27) */
+.agent-state { margin-top: auto; margin-bottom: 8px; border-radius: 9px; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); }
+.as-title { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+.as-sub { font-size: 12px; color: var(--ink2); margin-top: 3px; line-height: 1.4; }
+.as-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); flex: none; }
+.as-on { border-color: #b9d6ca; background: var(--accent-soft); } .as-on .as-dot { background: #3a9a6e; box-shadow: 0 0 0 3px rgba(58,154,110,.18); }
+.as-wait { border-color: #ecd3a6; background: var(--amber-soft); } .as-wait .as-dot { background: #d0a03a; }
+.as-off { background: #e9e6e0; } .as-off .as-title { color: var(--ink2); }
+.banner { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px; border: 1px solid var(--line); }
+.banner b { font-weight: 700; } .banner .muted { font-size: 12px; margin-top: 2px; }
+.banner.as-on { background: var(--accent-soft); border-color: #b9d6ca; }
+.banner.as-wait { background: var(--amber-soft); border-color: #ecd3a6; }
+.banner.as-off { background: #efede8; }

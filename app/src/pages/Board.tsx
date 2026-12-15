@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Ctx } from "../App";
-import { APPROVAL, dday, get, METHOD, STAGE, SUBMIT } from "../api";
+import { APPROVAL, dday, describe, get, METHOD, STAGE, SUBMIT } from "../api";
 
 type Card = {
   id: string; company: string; title: string; stage: string; deadline: string | null; apply_method: string;
@@ -66,6 +66,8 @@ export default function Board({ ctx }: { ctx: Ctx }) {
           ))}
         </div>
       </header>
+
+      <AgentBanner ctx={ctx} />
 
       <section className="stats">
         {[["collected", "수집됨"], ["passed", "통과"], ["ambiguous", "애매"], ["applying", "지원 중"], ["done", "지원 완료"], ["excluded", "제외"]].map(([k, l]) => (
@@ -145,6 +147,23 @@ function PostingCard({ c }: { c: Card }) {
           {SUBMIT[c.submit_status] || c.submit_status}{c.submit_reason && c.submit_status !== "submitted" ? ` · ${c.submit_reason}` : ""}
         </div>
       )}
+    </div>
+  );
+}
+
+function AgentBanner({ ctx }: { ctx: Ctx }) {
+  const st = ctx.agent;
+  const d = describe(st);
+  if (!st) return null;
+  const hint = !st.scheduler
+    ? "서버가 스케줄러 없이(--no-scheduler) 떠 있어요. 그 서버를 끄고 앱을 다시 켜면 앱이 스케줄러와 함께 서버를 띄워요"
+    : st.run_state === "active" ? "통과한 공고는 묻지 않고 지원하고, 막히는 것만 위에서 물어봐요" : "";
+  return (
+    <div className={`banner as-${d.tone}`}>
+      <div>
+        <b>{d.title}</b>{d.sub && <span className="muted"> · {d.sub}</span>}
+        {hint && <div className="muted">{hint}</div>}
+      </div>
     </div>
   );
 }
