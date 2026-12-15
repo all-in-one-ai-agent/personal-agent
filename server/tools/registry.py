@@ -142,6 +142,14 @@ def browser_type(ref: str, value_key: str | None = None, answer_id: str | None =
 
 @tool
 @tracked("external_apply")
+def browser_address(value_key: str, ref: str | None = None) -> dict:
+    """주소 · 우편번호 칸(readonly, 주소 검색으로만 채우는 칸)을 채운다. value_key는 주소 항목(예: profile.home_address),
+    ref는 '주소 검색' · '우편번호 찾기' 버튼. 코드가 검색 창에서 주소를 찾아 고르고, 사이트가 칸을 채운다."""
+    return external_tools.browser_address(value_key, ref)
+
+
+@tool
+@tracked("external_apply")
 def browser_select(ref: str, option: str | None = None, value_key: str | None = None) -> dict:
     """드롭다운을 고른다. option(선택지 글자 그대로) 또는 value_key(프로필 항목, 코드가 맞는 선택지를 고름)."""
     return external_tools.browser_select(ref, option, value_key)
@@ -158,7 +166,9 @@ def browser_check(ref: str) -> dict:
 @tool
 @tracked("external_apply")
 def browser_upload(ref: str, file: str) -> dict:
-    """서류 폴더의 파일을 첨부한다. 이력서 칸에는 choose_resume로 고른 파일. 회사 지정 양식 파일은 없으므로 status=manual."""
+    """서류를 첨부한다. 이력서 칸: file=choose_resume으로 고른 파일 (코드가 같은 이름의 원본 PDF를 올린다, .md는 안 올라간다).
+    포트폴리오 · 첨부 자료 칸: file='portfolio' (고른 이력서에 맞는 묶음, 여러 파일을 못 받는 칸이면 zip).
+    회사 지정 양식 파일은 없으므로 status=manual."""
     return external_tools.browser_upload(ref, file)
 
 
@@ -250,10 +260,10 @@ TOOLSETS = {
               get_form_snapshot, draft_answers, submit_application, request_approval],
     "external_apply": [get_posting, list_documents, read_document, get_answer_table, choose_resume,
                        draft_answers, page_snapshot, browser_click, list_profile_keys, browser_type,
-                       browser_select, browser_check, browser_upload, submit_external],
+                       browser_address, browser_select, browser_check, browser_upload, submit_external],
     "mail": [get_email, find_application, classify_email, save_interview, calendar_find_conflicts,
              create_calendar_event, send_reply],
     "interview_prep": [get_interview, get_posting, list_documents, read_document, write_prep_doc],
 }
-BROWSER_TOOLS = ["page_snapshot", "browser_click", "browser_type", "browser_select", "browser_check",
+BROWSER_TOOLS = ["page_snapshot", "browser_click", "browser_type", "browser_address", "browser_select", "browser_check",
                  "browser_upload", "submit_external"]

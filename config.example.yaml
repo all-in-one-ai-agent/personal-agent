@@ -26,6 +26,7 @@ limits:                       # 4번 문서 2장 (추측값으로 시작, 테스
   apply_per_cycle: 20         # 한 회차 지원 상한 (N-14)
   source_request_sec: 3.0     # 실제 사이트 요청 사이 최소 간격 (N-08, #11)
   mail_lookback_days: 3       # 실제 메일함을 처음 읽을 때 며칠 전부터 (#11)
+  login_wait_minutes: 10      # 회사 사이트 로그인 화면에서 사용자 로그인을 그 창에서 기다리는 시간 (#11)
 
 db:                           # Postgres 연결 풀 (#3). 연결은 .env DATABASE_URL (세션 풀러)
   pool_min: 1
@@ -42,6 +43,8 @@ saramin_browser_channel: chrome          # PC에 깔린 크롬 (사람인은 Pla
 google_client_file: secrets/google_client.json   # Google Cloud 데스크톱 앱 OAuth 클라이언트 (직접 만들어 저장)
 google_token_file: secrets/google_token.json     # 동의 후 저장되는 토큰
 external_allow_real: true                # 홈페이지 지원에서 실제 회사 사이트(https)를 연다. 사이트별 첫 제출은 승인
+first_site_approval: true   # 사이트 첫 제출 승인 (규칙 5). false면 처음 보는 사이트도 바로 제출
+external_social_login: [kakao, naver, google]   # 회사 사이트 로그인 화면에서 에이전트가 누를 간편 로그인 버튼 (#11)
 prep_dir: ./prep                         # 면접 준비 문서 (#10)
 checkpoint_file: ./checkpoints.sqlite    # 에이전트 대화 체크포인트 (#10)
 server_host: 127.0.0.1                   # 앱 서버는 로컬에서만 (#10)
@@ -54,6 +57,9 @@ profile:                      # F-33. LLM에는 키 이름만 보인다
   email: test@example.com
   birth_date: 1995-01-01
   home_address: 서울시 ○○구
+  links:                       # 포트폴리오 · 깃허브 링크 칸 (browser_type value_key=profile.links.*)
+    notion_portfolio: https://example.com/portfolio
+    github: https://github.com/example
   military: 군필
   education: []
   career: []
@@ -68,6 +74,11 @@ documents:                    # F-02
   site_resumes:                # 이력서 파일 → 사람인에 등록한 이력서 제목 (#7). 제목은 사람인 화면 그대로
     resume_data.pdf: 데이터 분석 이력서
     resume_planner.pdf: 게임 기획 이력서
+  portfolio_sets:              # 포트폴리오 묶음: 이력서 → 첨부할 원본 파일. 한 파일만 받는 칸이면 zip 이름으로 묶는다
+    데이터:
+      resumes: [resume_data.pdf]
+      files: [project_a.pdf, project_b.pdf]
+      zip: 데이터_프로젝트_산출물.zip   # 파일 이름에 이름 · '포트폴리오'를 넣지 않는다
 
 answers:                      # F-04
   입사 가능 시기: 즉시

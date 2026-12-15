@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
+import zipfile
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,6 +30,9 @@ from server.tools.judge_tools import posting_view
 MASK_KEYS = ("name", "name_en", "phone", "email", "home_address", "birth_date")  # 서류에서 가리는 개인 값
 AGENT_APPROVAL_KINDS = {"no_resume_match", "ambiguous_posting"}
 SUBMIT_APPROVAL_KINDS = ("first_site_submit", "submit_ready")
+# 지원서에 들어가면 안 되는 에이전트 메모 (12/14 SK: "Isaac Sim ... 경험은 서류에 없습니다"가 경력기술서에 들어감)
+META_NOTE = re.compile(r"서류에\s*(없|나와\s*있지\s*않|기재되어\s*있지\s*않)|이력서에\s*(없|나와\s*있지\s*않)|근거(가|는)?\s*없"
+                       r"|확인(할\s*수|되지)\s*(없|않)|자료에\s*없|정보가\s*없")
 MAX_DRAFT_ATTEMPTS = 2  # 같은 칸에서 근거 검사에 두 번 막히면 수동 지원 (5번 문서 4장)
 EM_DASH = ("—", "―")
 
@@ -61,6 +65,7 @@ class ApplyRuntime:
     verify_model: Any = None    # 검사 모델 (테스트에서 바꿔 끼운다)
     external: Any = None        # ExternalSite (홈페이지 지원 공고, #9)
     active: str | None = None   # 지금 브라우저 도구가 다루는 공고 ID (외부 지원)
+    notify: Any = None          # 앱 알림 (kind, data). core가 넣는다. 외부 사이트 로그인 대기 알림에 쓴다 (#11)
 
 
 current_apply: ContextVar[ApplyRuntime | None] = ContextVar("current_apply", default=None)
@@ -87,6 +92,52 @@ def doc_folder(settings: Settings) -> Path:
 def resume_files(settings: Settings) -> dict[str, list[str]]:
     """직무 태그가 붙은 서류 = 이력서."""
     return dict(settings.documents.get("tags") or {})
+
+
+ORIGINAL_EXTS = (".pdf", ".docx", ".doc", ".hwp", ".hwpx", ".pptx", ".zip")
+
+
+def original_file(settings: Settings, file: str) -> Path | str:
+    """지원서에 올릴 원본. .md는 에이전트가 읽는 글이므로 같은 이름의 원본(PDF 등)으로 바꾼다. 없으면 이유 글."""
+    folder = doc_folder(settings).resolve()
+    p = (folder / file).resolve()
+    if p.parent != folder:
+        return f"서류 폴더 밖 파일: {file}"
+    if p.suffix.lower() == ".md":
+        for ext in ORIGINAL_EXTS:
+            if (o := p.with_suffix(ext)).is_file():
+                return o
+        return f"{file}의 원본 파일(PDF 등)이 없다. .md는 올리지 않는다. status=manual, reason=NEEDS_USER"
+    if p.suffix.lower() not in ORIGINAL_EXTS or not p.is_file():
+        return f"서류 폴더에 없는 파일: {file}. list_documents의 파일만"
+    return p
+
+
+def portfolio_files(settings: Settings, resume_file: str) -> tuple[str, list[Path]] | str:
+    """고른 이력서에 맞는 포트폴리오 묶음 (documents.portfolio_sets). (zip 이름, 원본 경로들) 또는 이유 글."""
+    for name, spec in (settings.documents.get("portfolio_sets") or {}).items():
+        if resume_file in (spec.get("resumes") or []):
+            paths = []
+            for f in spec.get("files") or []:
+                p = original_file(settings, f)
+                if isinstance(p, str):
+                    return p
+                paths.append(p)
+            if not paths:
+                return f"포트폴리오 묶음 '{name}'에 파일이 없다"
+            return spec.get("zip") or f"{name}.zip", paths
+    return f"{resume_file}에 맞는 포트폴리오 묶음이 설정(documents.portfolio_sets)에 없다. 포트폴리오 칸이 필수면 status=manual"
+
+
+def zip_files(settings: Settings, name: str, paths: list[Path]) -> Path:
+    """한 파일만 받는 칸에 올릴 zip. 서류 원본은 건드리지 않고 업로드용 폴더에 만든다."""
+    out_dir = Path(settings.capture_dir) if Path(settings.capture_dir).is_absolute() else ROOT / settings.capture_dir
+    out = out_dir / "uploads" / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in paths:
+            z.write(p, arcname=p.name)
+    return out
 
 
 def split_sections(text: str) -> list[tuple[int, str, str]]:
@@ -312,6 +363,10 @@ def draft_answers(posting_id: str, answers: list[dict]) -> dict:
             problems.append({"index": None, "sentence": "", "reason": "빈 답", "by": "code"})
         if limit and len(text) > int(limit):
             problems.append({"index": None, "sentence": "", "reason": f"{len(text)}자 > {limit}자", "by": "code"})
+        for s_ in split_sentences(text):
+            if META_NOTE.search(s_):
+                problems.append({"index": None, "sentence": s_, "by": "code",
+                                 "reason": "지원서에 넣지 않는 메모 문장. 없는 경험은 쓰지 말고 문장째 뺀다"})
         if style.get("no_em_dash") and any(d in text for d in EM_DASH):
             problems.append({"index": None, "sentence": "", "reason": "엠대시 사용", "by": "code"})
         evidence, missing = resolve_sources(rt, sess, a.get("sources") or [])
@@ -453,7 +508,7 @@ def _submit(posting_id: str) -> dict:
             source_status=(src or {}).get("status", "active"),
             run_state=st["run_state"],
             already_applied=bool(existing and existing["submit_status"] != "failed"),
-            site_approved=repo.is_site_approved(conn, snap["site_key"], snap["flow_signature"]),
+            site_approved=not rt.settings.first_site_approval or repo.is_site_approved(conn, snap["site_key"], snap["flow_signature"]),
             auto_submit=st["auto_submit"],
             approved_now=approval is not None,
         ))

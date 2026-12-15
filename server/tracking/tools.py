@@ -102,7 +102,7 @@ def tracked(step: str, tool_name: str | None = None) -> Callable:
             try:
                 result = fn(*args, **kwargs)
             except Exception as e:
-                _finish_event(event_id, f"exception {type(e).__name__}: {_short(e)}", None)
+                _finish_event(event_id, f"exception {type(e).__name__}: {_short((str(e).splitlines() or [''])[0])}", None)
                 raise
             finally:
                 current_event_id.reset(token)

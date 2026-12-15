@@ -45,6 +45,8 @@ class Core:
         self.source = self._make_source()
         external = ExternalSite(self.source, allow_real=s.external_allow_real) if self.source is not None else None
         self.apply_rt = make_runtime(s, self.source, self.browser, external=external) if self.source else None
+        if self.apply_rt is not None:
+            self.apply_rt.notify = self.notify
         self.mail_rt = make_mail_runtime(s, source=self._make_mail_source(), calendar=self._make_calendar())
         self.prep_rt = make_prep_runtime(s)
         return self

@@ -10,6 +10,7 @@ live_data/
 eval_results/
 answers/
 prep/
+captures/
 docs_private/
 
 # 빌드 · 캐시

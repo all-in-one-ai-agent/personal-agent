@@ -37,6 +37,9 @@ def test_rule_edge_cases():
     assert judge_region("전국 (프로젝트별 배치)", ["서울"])["result"] == "unknown"
     assert judge_employment_type("정규직 (수습 3개월)", ["정규직"])["result"] == "met"
     assert judge_employment_type("인턴 (정규직 전환 가능)", ["정규직"])["result"] == "unknown"
+    assert judge_employment_type("정규직 수습기간 3개월", ["정규직"])["result"] == "met"
+    assert judge_employment_type("계약직 1년, 정규직 전환 가능", ["정규직"])["result"] == "unknown"
+    assert judge_employment_type("인턴직 3개월, 정규직 전환 가능", ["정규직"])["result"] == "unknown"
     assert judge_salary("3,000~3,600만원", 3200)["result"] == "unknown"
     assert judge_salary("3,000만원", 3200)["result"] == "violated"
 
