@@ -79,15 +79,19 @@ def masked_text(settings: Settings, file: str) -> str | None:
 def read_documents(files: list[str]) -> dict:
     s = _rt().settings
     per, total = s.limits.analysis_doc_chars, s.limits.analysis_total_chars
-    out, used = [], 0
-    for f in files:
-        text = masked_text(s, f)
+    texts = {f: masked_text(s, f) for f in dict.fromkeys(files)}
+    # 합계 상한을 서류 수로 나눠 모두 조금씩 읽는다. 짧은 서류가 남긴 몫은 긴 서류에 돌린다 (#35)
+    room, left = {}, total
+    found = sorted((f for f, t in texts.items() if t is not None), key=lambda f: len(texts[f]))
+    for i, f in enumerate(found):
+        room[f] = min(len(texts[f]), per, left // (len(found) - i))
+        left -= room[f]
+    out = []
+    for f, text in texts.items():
         if text is None:
             out.append({"file": f, "error": "NOT_FOUND"})
-            continue
-        room = max(0, min(per, total - used))
-        out.append({"file": f, "text": text[:room], "truncated": len(text) > room})
-        used += min(len(text), room)
+        else:
+            out.append({"file": f, "text": text[:room[f]], "truncated": len(text) > room[f]})
     return ok({"documents": out, "note": "글은 쪽마다 '## n쪽'으로 나뉜다. 이름 · 연락처는 [profile.키]로 가려져 있다"})
 
 
