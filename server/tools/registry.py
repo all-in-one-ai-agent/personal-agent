@@ -273,7 +273,8 @@ def record_document_analysis(resumes: list[dict] | None = None, portfolio_sets: 
       field: keywords(직무 키워드 목록) · regions(희망 근무지 목록, 예: 서울, 경기 성남시)
       · max_experience_years(지원할 공고의 최소 경력 상한, 년)
       · employment_types(정규직 · 계약직 · 인턴 · 파견직 · 프리랜서 · 아르바이트) · min_salary_manwon(희망 연봉 하한, 만원)
-    근거가 서류에 없는 항목은 넣지 않는다. 결과의 rejected에 막힌 항목과 이유가 온다. 막힌 것만 고쳐 한 번 더 부를 수 있다."""
+    근거가 서류에 없는 항목은 넣지 않는다. 결과의 rejected에 막힌 항목과 이유가 온다. 막힌 것만 고쳐 한 번 더 부를 수 있다.
+    나눠 부를 수 있고 앞서 저장한 것에 더해진다. not_saved_yet에 아직 저장 안 한 부분이 온다."""
     return analysis_tools.record_document_analysis(resumes, portfolio_sets, criteria)
 
 

@@ -28,6 +28,7 @@ const empty = (v: any) => v == null || (Array.isArray(v) && !v.length);
 
 function Quote({ e, source }: { e: Evidence; source?: string }) {
   if (source === "profile") return <div className="muted small">근거: 설정의 프로필 주소 (에이전트에는 보내지 않음)</div>;
+  if (source === "resume_tags") return <div className="muted small">근거: 위 이력서 직무 태그를 모음</div>;
   if (!e) return null;
   return <div className="quote small">“{e.quote}” <span className="muted">· {e.file}</span></div>;
 }
