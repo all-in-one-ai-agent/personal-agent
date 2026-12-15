@@ -99,6 +99,7 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
 
             sch = build_scheduler(c)
             sch.start()
+        state["scheduler"] = sch
 
         async def pump():
             while True:
@@ -133,6 +134,22 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
     @app.get("/health")
     def health() -> dict:
         return {"ok": True, "recovered": _jsonable(state.get("recovered"))}
+
+    @app.get("/api/status")
+    def status(authorization: str | None = Header(None)) -> dict:
+        """에이전트가 실제로 도는지 (앱 사이드바 · 보드 머리): 스케줄러 켜짐 · 다음 실행 시각 · 도는 작업 · 실행 상태."""
+        check(authorization)
+        from server.scheduler import job_times
+
+        c = state.get("core")
+        sch = state.get("scheduler")
+        return _jsonable({
+            "scheduler": sch is not None,
+            "next_runs": job_times(sch),
+            "running": c.running() if c else [],
+            "profile_name": settings.profile_name,
+            **(c.run_state() if c else {}),
+        })
 
     @app.get("/api/board")
     def board(authorization: str | None = Header(None)) -> dict:
@@ -240,6 +257,10 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
                 return {"ok": False, "error": f"바꿀 수 없는 설정: {sorted(bad)}"}
             with connection() as conn:
                 row = repo.update_app_settings(conn, **data)
+            if state.get("scheduler") is not None:   # 돌고 있는 스케줄러에도 새 간격 · 시각을 건다
+                from server.scheduler import reschedule
+
+                reschedule(state["scheduler"], {k: row[k] for k in data})
             return {"ok": True, "data": {k: row[k] for k in data}}
         if kind == "criteria.save":
             with connection() as conn:  # 칸 이름은 표에 있는 것만 (SQL에 이름이 들어가므로)

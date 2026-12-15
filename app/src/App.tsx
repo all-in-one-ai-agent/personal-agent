@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AgentEvent, connect, Socket } from "./api";
+import { AgentEvent, AgentStatus, connect, describe, get, Socket } from "./api";
 import Board from "./pages/Board";
 import Applications from "./pages/Applications";
 import Runs from "./pages/Runs";
@@ -10,6 +10,7 @@ export type Ctx = {
   tick: number;                       // 서버 이벤트가 오면 올라간다 → 화면이 다시 읽는다
   toast: (text: string, kind?: "ok" | "err") => void;
   events: AgentEvent[];
+  agent: AgentStatus | null;          // 스케줄러 켜짐 · 다음 실행 · 도는 작업 (#27)
   go: (page: Page) => void;
 };
 
@@ -30,7 +31,7 @@ export default function App() {
   const [tick, setTick] = useState(0);
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [toasts, setToasts] = useState<{ id: number; text: string; kind: string }[]>([]);
-  const [runState, setRunState] = useState<string>("");
+  const [agent, setAgent] = useState<AgentStatus | null>(null);
   const sockRef = useRef<Socket | null>(null);
   const lastTick = useRef(0);
 
@@ -50,7 +51,6 @@ export default function App() {
       }
       sock = new Socket((e) => {
         setEvents((ev) => [e, ...ev].slice(0, 80));
-        if (e.type === "run_state.changed") setRunState(e.data?.run_state || "");
         if (e.type === "source.blocked") toast(`수집이 멈췄어요: ${e.data?.reason ?? ""}`, "err");
         if (e.type === "approval.requested") toast("승인 요청이 왔어요");
         if (e.type === "source.login_required") toast("사람인 로그인이 필요해요. 설정 > 사람인 로그인", "err");
@@ -69,7 +69,17 @@ export default function App() {
   }, []);
 
   const ctx: Ctx | null = useMemo(() => sockRef.current
-    ? { sock: sockRef.current, tick, toast, events, go: setPage } : null, [tick, events, status]);
+    ? { sock: sockRef.current, tick, toast, events, agent, go: setPage } : null, [tick, events, status, agent]);
+
+  // 에이전트 상태: 연결될 때 · 이벤트가 올 때 · 30초마다 다시 읽는다
+  useEffect(() => {
+    if (status !== "up") return;
+    const load = () => get<AgentStatus>("/api/status").then(setAgent).catch(() => setAgent(null));
+    load();
+    const t = setInterval(load, 30000);
+    return () => clearInterval(t);
+  }, [status, tick]);
+  const desc = describe(agent);
 
   return (
     <div className="shell">
@@ -89,11 +99,16 @@ export default function App() {
             </button>
           ))}
         </nav>
+        {status === "up" && (
+          <div className={`agent-state as-${desc.tone}`} title={desc.sub}>
+            <div className="as-title"><span className="as-dot" />{desc.title}</div>
+            {desc.sub && <div className="as-sub">{desc.sub}</div>}
+          </div>
+        )}
         <div className="side-foot">
           <div className={`dot ${status}`} />
           <div>
             <div className="foot-main">{status === "up" ? "서버 연결됨" : status === "connecting" ? "서버 준비 중…" : status === "down" ? "다시 연결 중…" : "연결 실패"}</div>
-            {runState && <div className="foot-sub">{runState === "active" ? "자동 실행 중" : runState === "paused" ? "잠시 멈춤" : "멈춤"}</div>}
           </div>
         </div>
       </aside>

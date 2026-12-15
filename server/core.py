@@ -160,6 +160,10 @@ class Core:
         finally:
             lock.release()
 
+    def running(self) -> list[str]:
+        """지금 도는 작업 이름 (앱 상태 표시용)."""
+        return sorted(name for name, lock in self._locks.items() if lock.locked())
+
     def run_state(self) -> dict:
         with connection() as conn:
             st = repo.get_app_settings(conn)

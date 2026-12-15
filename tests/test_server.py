@@ -308,6 +308,30 @@ def test_scheduler_jobs(env):
     assert {j.id for j in sch.get_jobs()} == {"collect", "mail", "review_batch", "check_pause", "cleanup"}
 
 
+def test_scheduler_reschedule_and_job_times(env):
+    """앱에서 바꾼 수집 간격 · 묶음 시각이 돌고 있는 스케줄러에 걸리고, 다음 실행 시각을 읽을 수 있다 (#27)."""
+    from datetime import time as dtime
+
+    from server.core import Core
+    from server.scheduler import build_scheduler, job_times, reschedule
+
+    assert job_times(None) == {}
+    sch = build_scheduler(Core(env.settings))
+    sch.start(paused=True)    # 작업은 돌리지 않고 다음 실행 시각만 계산
+    try:
+        assert set(job_times(sch)) == {"collect", "mail", "review_batch", "check_pause", "cleanup"}
+        assert reschedule(sch, {"collect_interval_min": 45, "review_batch_time": dtime(21, 30), "auto_submit": True}) == [
+            "collect", "review_batch"]
+        assert sch.get_job("collect").trigger.interval.total_seconds() == 45 * 60
+        nxt = datetime.fromisoformat(job_times(sch)["review_batch"])
+        assert (nxt.hour, nxt.minute) == (21, 30)
+        assert reschedule(sch, {"review_batch_time": "08:05"}) == ["review_batch"]
+        nxt = datetime.fromisoformat(job_times(sch)["review_batch"])
+        assert (nxt.hour, nxt.minute) == (8, 5)
+    finally:
+        sch.shutdown(wait=False)
+
+
 # ------------------------------------------------------------------ 앱 서버 (HTTP · WebSocket)
 class StubCore:
     browser = "stub"
@@ -318,6 +342,9 @@ class StubCore:
 
     def run_state(self):
         return {"run_state": "active", "paused_until": None}
+
+    def running(self):
+        return ["collect"]
 
     def __getattr__(self, name):
         if name in ("collect", "mail", "process", "prep", "all"):
@@ -411,6 +438,10 @@ def test_app_applications_captures_settings(env, monkeypatch, tmp_path):
         assert r.status_code == 200 and r.content.startswith(b"\x89PNG")
         assert c.get("/api/captures/..%2Fsecret.png?token=t0k").status_code == 404
         assert c.get("/api/captures/nope.png?token=t0k").status_code == 404
+        assert c.get("/api/status").status_code == 401
+        status = c.get("/api/status", headers=H).json()   # #27: 스케줄러 없이 띄우면 꺼짐으로 보인다
+        assert status["scheduler"] is False and status["next_runs"] == {} and status["running"] == ["collect"]
+        assert status["run_state"] == "active"
         st = c.get("/api/settings", headers=H).json()
         assert "auto_submit" in st["app_settings"] and st["criteria"]["version"] >= 1
         assert "resume_data.md" in st["documents"]["resumes"] and "데이터" in st["documents"]["portfolio_sets"]
