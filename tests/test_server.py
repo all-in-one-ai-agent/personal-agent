@@ -378,3 +378,52 @@ def test_thread_id_is_new_every_call():
 
     a, b = thread_id("mail", "m04"), thread_id("mail", "m04")
     assert a != b and a.startswith("mail:m04:") and thread_id("apply", "x").split(":")[0] == "apply"
+
+
+def test_app_applications_captures_settings(env, monkeypatch, tmp_path):
+    """앱 화면용: 지원 내역(캡처 이름) · 캡처 이미지(captures 폴더 안만) · 설정 보기 · 자동 제출 바꾸기 (#25)."""
+    from fastapi.testclient import TestClient
+
+    from server.app import create_app
+    from server.db import repo
+    from server.db.conn import connection
+
+    monkeypatch.setenv("AGENT_SERVER_TOKEN", "t0k")
+    reset(env)
+    shot = tmp_path / "20261215-091647_회사_abc_1_before_submit.png"
+    shot.write_bytes(b"\x89PNG\r\n\x1a\n")
+    (tmp_path.parent / "secret.png").write_bytes(b"x")
+    settings = env.settings.model_copy(update={"capture_dir": str(tmp_path)})
+    pid = env.ids["p01"]
+    with connection() as conn:
+        app_id = repo.create_submitting(conn, pid, "resume_data.md", "데이터 직무")["data"]["id"]
+        repo.mark_application(conn, str(app_id), "submitted", filled_fields={
+            "site_key": "external:x", "uploads": {"이력서": "resume_data.pdf"}, "captures": [str(shot)]})
+        before = repo.get_app_settings(conn)["auto_submit"]
+    H = {"Authorization": "Bearer t0k"}
+    with TestClient(create_app(settings, core=StubCore(), scheduler=False, poll_sec=0.2)) as c:
+        assert c.get("/api/applications").status_code == 401
+        apps = c.get("/api/applications", headers=H).json()["applications"]
+        a = next(x for x in apps if x["posting_id"] == pid)
+        assert a["captures"] == [shot.name] and a["uploads"] == {"이력서": "resume_data.pdf"} and a["submit_status"] == "submitted"
+        assert c.get(f"/api/captures/{shot.name}").status_code == 401
+        r = c.get(f"/api/captures/{shot.name}?token=t0k")
+        assert r.status_code == 200 and r.content.startswith(b"\x89PNG")
+        assert c.get("/api/captures/..%2Fsecret.png?token=t0k").status_code == 404
+        assert c.get("/api/captures/nope.png?token=t0k").status_code == 404
+        st = c.get("/api/settings", headers=H).json()
+        assert "auto_submit" in st["app_settings"] and st["criteria"]["version"] >= 1
+        assert "resume_data.md" in st["documents"]["resumes"] and "데이터" in st["documents"]["portfolio_sets"]
+        with c.websocket_connect("/ws?token=t0k") as ws:
+            ws.receive_json()
+            ws.send_json({"type": "settings.save", "data": {"run_state": "stopped"}})
+            assert "바꿀 수 없는 설정" in ws.receive_json()["data"]["error"]
+            ws.send_json({"type": "settings.save", "data": {"auto_submit": not before}})
+            for _ in range(30):
+                m = ws.receive_json()
+                if m["type"] == "reply":
+                    assert m["data"]["data"] == {"auto_submit": not before}
+                    break
+    with connection() as conn:
+        assert repo.get_app_settings(conn)["auto_submit"] is (not before)
+        repo.update_app_settings(conn, auto_submit=before)

@@ -11,12 +11,16 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 import secrets
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from server import approvals, presence
 from server.config import ROOT, Settings
@@ -49,6 +53,15 @@ def _jsonable(v: Any) -> Any:
     if v is None or isinstance(v, int | float | bool | str):
         return v
     return str(v)
+
+
+SETTINGS_FROM_APP = {"auto_submit", "collect_interval_min", "review_batch_time", "apply_interval_sec"}  # 앱이 바꿀 수 있는 설정
+CAPTURE_NAME = re.compile(r"^[^/\\]+\.png$")
+
+
+def _capture_names(filled: dict | None) -> list[str]:
+    """지원 기록의 캡처 경로 → 파일 이름만 (앱은 /api/captures/{이름}으로 받는다)."""
+    return [Path(x).name for x in (filled or {}).get("captures") or []]
 
 
 def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool = True, poll_sec: float = 1.0) -> FastAPI:
@@ -109,6 +122,9 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
                 await run_in_threadpool(c.close)
 
     app = FastAPI(title="취업 비서 에이전트 서버", lifespan=lifespan)
+    # 앱 화면은 file://(origin 'null') 또는 개발 서버(localhost:5173)에서 연다. 모든 요청은 토큰으로 막는다
+    app.add_middleware(CORSMiddleware, allow_origins=["null", "http://localhost:5173", "http://127.0.0.1:5173"],
+                       allow_methods=["GET"], allow_headers=["Authorization"])
 
     def check(auth: str | None) -> None:
         if not auth or not secrets.compare_digest(auth.removeprefix("Bearer ").strip(), token):
@@ -154,6 +170,47 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
             usage = repo.usage_by_task(conn, run_id)
         return _jsonable({"events": events, "usage": usage})
 
+    @app.get("/api/applications")
+    def applications(authorization: str | None = Header(None), limit: int = 200) -> dict:
+        """지원 내역: 공고 · 쓴 이력서 · 올린 파일 · 제출 전후 캡처 (12/14 사용자 요청: 어떻게 입력했는지 확인)."""
+        check(authorization)
+        with connection() as conn:
+            rows = repo._all(conn, """select a.id, a.posting_id, p.company, p.title, p.apply_method, p.url, p.deadline,
+                                         a.resume_file, a.resume_reason, a.submit_status, a.submit_reason, a.filled_fields,
+                                         a.submitted_at, a.result_status, a.updated_at
+                                       from applications a join postings p on p.id = a.posting_id
+                                       order by coalesce(a.submitted_at, a.updated_at) desc limit %s""", (limit,))
+        out = []
+        for r in rows:
+            f = r.pop("filled_fields") or {}
+            out.append({**r, "uploads": f.get("uploads") or {}, "captures": _capture_names(f), "site_key": f.get("site_key")})
+        return _jsonable({"applications": out})
+
+    @app.get("/api/captures/{name}")
+    def capture(name: str, token_q: str = Query("", alias="token"), authorization: str | None = Header(None)):
+        """캡처 이미지. <img>가 헤더를 못 보내므로 ?token=도 받는다. captures 폴더 바로 안의 .png만."""
+        check(authorization or f"Bearer {token_q}")
+        folder = settings.path(settings.capture_dir).resolve()
+        path = (folder / name).resolve()
+        if not CAPTURE_NAME.match(name) or path.parent != folder or not path.is_file():
+            raise HTTPException(404, "캡처 없음")
+        return FileResponse(path, media_type="image/png")
+
+    @app.get("/api/settings")
+    def app_settings(authorization: str | None = Header(None)) -> dict:
+        """설정 화면: 자동화 수준 · 조건 · 서류 목록(파일 이름만). 개인 값은 보내지 않는다."""
+        check(authorization)
+        with connection() as conn:
+            st = repo.get_app_settings(conn)
+            crit = repo.get_active_criteria(conn)
+        docs = settings.documents or {}
+        sets = {k: {"resumes": v.get("resumes") or [], "files": v.get("files") or [], "zip": v.get("zip")}
+                for k, v in (docs.get("portfolio_sets") or {}).items()}
+        return _jsonable({"app_settings": st, "criteria": crit, "first_site_approval": settings.first_site_approval,
+                          "documents": {"folder": str(docs.get("folder", "")), "resumes": docs.get("tags") or {},
+                                        "portfolio_sets": sets},
+                          "profile_name": settings.profile_name})
+
     async def handle(ws: WebSocket, msg: dict) -> dict:
         kind, data = msg.get("type"), msg.get("data") or {}
         c: Core = state["core"]
@@ -177,6 +234,13 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
         if kind == "connect.google":    # 'Google 다시 연결': 브라우저 동의 화면
             asyncio.get_running_loop().run_in_executor(None, c.google_login)
             return {"ok": True, "data": {"started": "google_login"}}
+        if kind == "settings.save":    # 자동화 수준 (F-03)
+            bad = set(data) - SETTINGS_FROM_APP
+            if bad:
+                return {"ok": False, "error": f"바꿀 수 없는 설정: {sorted(bad)}"}
+            with connection() as conn:
+                row = repo.update_app_settings(conn, **data)
+            return {"ok": True, "data": {k: row[k] for k in data}}
         if kind == "criteria.save":
             with connection() as conn:  # 칸 이름은 표에 있는 것만 (SQL에 이름이 들어가므로)
                 cols = {r[0] for r in conn.execute("""select column_name from information_schema.columns
