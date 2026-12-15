@@ -164,6 +164,9 @@ def mask_private(text: str, settings: Settings) -> str:
         v = values.get(k)
         if v and len(str(v)) >= 2:
             text = text.replace(str(v), f"[profile.{k}]")
+            if k in ("name", "name_en"):    # OCR 글은 글자 사이에 빈칸 · 줄바꿈이 끼기도 한다 (#33)
+                chars = [re.escape(ch) for ch in str(v) if not ch.isspace()]
+                text = re.sub(r"\s*".join(chars), f"[profile.{k}]", text)
     text = re.sub(r"\b01[0-9]-?\d{3,4}-?\d{4}\b", "[profile.phone]", text)
     return re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[profile.email]", text)
 
@@ -182,7 +185,8 @@ def list_documents() -> dict:
     docs = []
     for p in sorted(doc_folder(s).glob("*.md")):
         secs = [t for lv, t, _ in split_sections(p.read_text(encoding="utf-8")) if lv > 1]
-        docs.append({"file": p.name, "resume": p.name in tags, "tags": tags.get(p.name, []), "sections": secs})
+        orig = next((p.stem + e for e in ORIGINAL_EXTS if p.with_suffix(e).is_file()), None)
+        docs.append({"file": p.name, "resume": p.name in tags, "tags": tags.get(p.name, []), "sections": secs, "original": orig})
     return ok({"documents": docs})
 
 

@@ -2,23 +2,25 @@
 import { useEffect, useRef, useState } from "react";
 import type { Ctx } from "./App";
 import { fmt, get, uploadFiles } from "./api";
+import Suggestions from "./Suggestions";
 
 type Doc = {
   file: string; ext: string; size: number; modified: string; kind: "resume" | "portfolio" | "other";
-  tags: string[]; set: string | null; md: string | null; md_generated: boolean; warnings: string[];
+  tags: string[]; set: string | null; md: string | null; md_generated: boolean; ocr?: number; warnings: string[];
 };
 type DocState = {
   folder: string; exists: boolean; index_source: "file" | "config"; documents: Doc[];
   missing: { file: string; where: string }[];
 };
-type Saved = { file: string; ok: boolean; error?: string; replaced?: boolean; text_ok?: boolean; note?: string | null };
+type Saved = { file: string; ok: boolean; error?: string; replaced?: boolean; text_ok?: boolean; note?: string | null; ocr_pages?: number };
 
 const ACCEPT = ".pdf,.docx,.doc,.hwp,.hwpx,.pptx,.zip,.md,.txt";
 const KIND: Record<Doc["kind"], string> = { resume: "이력서", portfolio: "포트폴리오", other: "태그 없음" };
 const size = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
 const mdName = (d: Doc) => d.md || d.file;   // 직무 태그는 에이전트가 읽는 .md 이름에 붙는다
 
-export default function Documents({ ctx }: { ctx: Ctx }) {
+export default function Documents({ ctx, onChanged }: { ctx: Ctx; onChanged?: () => void }) {
+  const [sugKey, setSugKey] = useState(0);
   const [st, setSt] = useState<DocState | null>(null);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -38,13 +40,25 @@ export default function Documents({ ctx }: { ctx: Ctx }) {
       const bad = r.saved.filter((x) => !x.ok);
       const weak = r.saved.filter((x) => x.ok && x.text_ok === false);
       if (bad.length) ctx.toast(`${bad.length}개는 못 올렸어요: ${bad.map((x) => `${x.file} (${x.error})`).join(", ")}`, "err");
-      else if (weak.length) ctx.toast(`올렸어요. ${weak.map((x) => x.file).join(", ")}은 글을 거의 못 읽었어요 (이미지 PDF일 수 있음)`, "err");
-      else ctx.toast(`${r.saved.length}개를 서류 폴더에 저장했어요`);
+      else if (weak.length) ctx.toast(`올렸어요. ${weak.map((x) => x.file).join(", ")}은 글을 거의 못 읽었어요. 글자를 고를 수 있는 원본을 올려 주세요`, "err");
+      else ctx.toast(`${r.saved.length}개를 서류 폴더에 저장했어요${r.saved.some((x) => x.ocr_pages) ? " (이미지 쪽은 이 PC에서 글자를 읽었어요)" : ""}`);
+      if (r.saved.some((x) => x.ok)) {   // 올리면 바로 분석을 시작한다 (#33). 설정은 사용자가 고른 것만 바뀐다
+        await ctx.sock.send("documents.analyze").catch(() => undefined);
+        setSugKey((k) => k + 1);
+      }
     } catch (e) { ctx.toast(String(e), "err"); } finally { setBusy(false); }
   };
 
   const act = async (type: string, data: object, msg: string) => {
     try { await ctx.sock.send(type, data); ctx.toast(msg); load(); } catch (e) { ctx.toast(String(e), "err"); }
+  };
+  const reextract = async (d: Doc) => {
+    ctx.toast(`${d.file}에서 글을 뽑는 중이에요. 이미지 쪽이 많으면 몇십 초 걸려요`);
+    try {
+      const r = await ctx.sock.send<{ text_ok?: boolean; ocr_pages?: number }>("documents.reextract", { file: d.file });
+      ctx.toast(r.text_ok === false ? `${d.file}은 글을 거의 못 읽었어요. 원본 파일을 올려 주세요` : `${d.file}에서 글을 다시 뽑았어요${r.ocr_pages ? ` (OCR ${r.ocr_pages}쪽)` : ""}`, r.text_ok === false ? "err" : "ok");
+      load();
+    } catch (e) { ctx.toast(String(e), "err"); }
   };
 
   const saveTags = (d: Doc) => {
@@ -88,7 +102,7 @@ export default function Documents({ ctx }: { ctx: Ctx }) {
               <tr key={d.file} className={d.warnings.length ? "has-warn" : ""}>
                 <td>
                   <b>{d.file}</b>
-                  <div className="muted small">{size(d.size)} · {fmt(d.modified)}{d.md && d.md !== d.file ? ` · 글 ${d.md}${d.md_generated ? " (자동)" : ""}` : ""}</div>
+                  <div className="muted small">{size(d.size)} · {fmt(d.modified)}{d.md && d.md !== d.file ? ` · 글 ${d.md}${d.md_generated ? " (자동)" : ""}` : ""}{d.ocr ? ` · 이미지 ${d.ocr}쪽은 OCR` : ""}</div>
                 </td>
                 <td><span className={`rt ${d.kind === "other" ? "rt-test" : "rt-src"}`}>{KIND[d.kind]}</span>{d.set && <div className="muted small">묶음 {d.set}</div>}</td>
                 <td>
@@ -107,8 +121,8 @@ export default function Documents({ ctx }: { ctx: Ctx }) {
                 </td>
                 <td>{d.warnings.length ? d.warnings.map((w) => <div key={w} className="warn-line">{w}</div>) : <span className="ok-line">문제 없음</span>}</td>
                 <td className="row-acts">
-                  {d.warnings.some((w) => w.includes("새로움") || w.includes("글(.md)이 없음")) && (
-                    <button className="btn small" onClick={() => act("documents.reextract", { file: d.file }, `${d.file}에서 글을 다시 뽑았어요`)}>글 다시 뽑기</button>
+                  {d.warnings.some((w) => w.includes("새로움") || w.includes("글(.md)이 없음") || w.includes("못 읽음")) && (
+                    <button className="btn small" onClick={() => reextract(d)}>글 다시 뽑기</button>
                   )}
                   <button className="btn small ghost" onClick={() => confirm(`${d.file}을 지울까요? 서류 폴더 안 _trash로 옮겨요`) && act("documents.trash", { file: d.file }, `${d.file}을 _trash로 옮겼어요`)}>지우기</button>
                 </td>
@@ -119,6 +133,8 @@ export default function Documents({ ctx }: { ctx: Ctx }) {
       ) : (
         <div className="empty">{st.exists ? "서류 폴더가 비어 있어요" : "아직 서류가 없어요. 위에서 올려 주세요"}</div>
       )}
+
+      {st.documents.length > 0 && <Suggestions ctx={ctx} refresh={sugKey} onApplied={() => { load(); onChanged?.(); }} />}
 
       {st.missing.length > 0 && (
         <div className="callout warn">

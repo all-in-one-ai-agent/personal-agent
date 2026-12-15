@@ -1,7 +1,7 @@
 """에이전트에 노출하는 도구 (3번 문서 2장, 5번 문서 7장 설명문).
 
 구현된 도구: get_posting · get_criteria · record_judgment (#6), 서류 · 사람인 지원 8개 (#7), 메일 · 일정 7개 (#8),
-외부 지원 8개 (#9), 면접 준비 2개 (#10).
+외부 지원 8개 (#9), 면접 준비 2개 (#10), 서류 분석 2개 (#33).
 나머지는 NOT_IMPLEMENTED를 돌려준다.
 docstring이 곧 LLM이 보는 도구 설명이다. 바꾸면 5번 문서 7장도 같이 고친다.
 외부 영향 도구(submit_application · submit_external · create_calendar_event · send_reply)는
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from langchain_core.tools import tool
 
-from server.tools import apply_tools, external_tools, judge_tools, mail_tools, prep_tools
+from server.tools import analysis_tools, apply_tools, external_tools, judge_tools, mail_tools, prep_tools
 from server.tracking.tools import tracked
 
 
@@ -253,6 +253,30 @@ def send_reply(email_id: str, draft: str) -> dict:
     return mail_tools.send_reply(email_id, draft)
 
 
+# ---------------------------------------------------------------- 서류 분석 (#33)
+@tool
+@tracked("system")
+def read_documents(files: list[str]) -> dict:
+    """서류 여러 개의 글을 한 번에 읽는다. files: list_documents의 file(.md) 이름들. 이름 · 연락처는 [profile.키]로 가려져 있다.
+    서류 하나가 길면 앞부분만 온다(truncated=true). 한 작업에서 한 번만 부른다."""
+    return analysis_tools.read_documents(files)
+
+
+@tool
+@tracked("system")
+def record_document_analysis(resumes: list[dict] | None = None, portfolio_sets: list[dict] | None = None,
+                             criteria: list[dict] | None = None) -> dict:
+    """서류를 근거로 한 설정 제안을 저장한다. 사용자가 앱에서 골라야 실제 설정이 바뀐다.
+    resumes: [{file: 이력서 .md, tags: [직무 태그 1~5개], reason: 한 문장, quote: 그 서류의 근거 문장(글자 그대로)}]
+    portfolio_sets: [{name: 묶음 이름, resumes: [이력서 .md], files: [함께 올릴 서류 파일], reason}]
+    criteria: [{field, value, reason, file: 근거 서류 .md, quote: 근거 문장(글자 그대로)}]
+      field: keywords(직무 키워드 목록) · regions(희망 근무지 목록, 예: 서울, 경기 성남시)
+      · max_experience_years(지원할 공고의 최소 경력 상한, 년)
+      · employment_types(정규직 · 계약직 · 인턴 · 파견직 · 프리랜서 · 아르바이트) · min_salary_manwon(희망 연봉 하한, 만원)
+    근거가 서류에 없는 항목은 넣지 않는다. 결과의 rejected에 막힌 항목과 이유가 온다. 막힌 것만 고쳐 한 번 더 부를 수 있다."""
+    return analysis_tools.record_document_analysis(resumes, portfolio_sets, criteria)
+
+
 TOOLSETS = {
     "main": [get_posting, get_criteria, request_approval],
     "judge": [get_posting, get_criteria, record_judgment],
@@ -264,6 +288,7 @@ TOOLSETS = {
     "mail": [get_email, find_application, classify_email, save_interview, calendar_find_conflicts,
              create_calendar_event, send_reply],
     "interview_prep": [get_interview, get_posting, list_documents, read_document, write_prep_doc],
+    "doc_analysis": [list_documents, read_documents, get_criteria, record_document_analysis],
 }
 BROWSER_TOOLS = ["page_snapshot", "browser_click", "browser_type", "browser_address", "browser_select", "browser_check",
                  "browser_upload", "submit_external"]

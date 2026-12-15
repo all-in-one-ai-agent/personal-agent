@@ -140,7 +140,7 @@ export default function Settings({ ctx }: { ctx: Ctx }) {
 
       <section className="panel">
         <h2>서류 <span className="muted small">이력서 · 포트폴리오를 올리면 이 PC에 저장하고, 에이전트가 지원할 때 골라 써요</span></h2>
-        <Documents ctx={ctx} />
+        <Documents ctx={ctx} onChanged={load} />
       </section>
     </div>
   );

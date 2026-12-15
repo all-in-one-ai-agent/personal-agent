@@ -154,7 +154,7 @@ export const TRIGGER: Record<string, string> = { schedule: "자동 (예약)", ev
 export const isDevRun = (trigger: string) => trigger === "cli";
 export const JOB: Record<string, string> = {
   collect: "수집", process: "판정 · 지원", mail: "메일 확인", prep: "면접 준비", all: "전부",
-  review_batch: "애매 공고 묶음", check_pause: "멈춤 확인", cleanup: "원문 정리", saramin_login: "사람인 로그인", google_login: "Google 연결",
+  review_batch: "애매 공고 묶음", check_pause: "멈춤 확인", cleanup: "원문 정리", saramin_login: "사람인 로그인", google_login: "Google 연결", doc_analysis: "서류 분석",
 };
 
 export function hhmm(ts?: string | null): string {
