@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Ctx } from "../App";
 import { fmt, get } from "../api";
+import { ConnectionRows } from "../Mode";
 
 type Criteria = {
   version: number; keywords: string[]; regions: string[]; max_experience_years: number | null; min_company_size: number | null;
@@ -123,7 +124,9 @@ export default function Settings({ ctx }: { ctx: Ctx }) {
       </section>
 
       <section className="panel">
-        <h2>연결</h2>
+        <h2>연결 <span className="muted small">실제 = 진짜 사이트 · 메일 · 캘린더에 붙어서 실제로 지원 · 등록해요. 테스트 = 가상 데이터로만 돌아요</span></h2>
+        {ctx.agent?.connections?.length ? <ConnectionRows conns={ctx.agent.connections} /> : <div className="muted small">서버를 새로 켜면 보여요</div>}
+        <h3>다시 연결</h3>
         <div className="connect">
           <div><div className="sw-title">사람인</div><div className="muted small">로그인이 풀리면 창을 열어 직접 로그인해요. 에이전트는 비밀번호를 입력하지 않아요</div></div>
           <button className="btn" onClick={() => connectSite("connect.saramin", "사람인 로그인")}>사람인 로그인</button>

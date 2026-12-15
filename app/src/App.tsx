@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AgentEvent, AgentStatus, connect, describe, get, Socket } from "./api";
+import { ModeTag } from "./Mode";
 import Board from "./pages/Board";
 import Applications from "./pages/Applications";
 import Runs from "./pages/Runs";
@@ -101,6 +102,7 @@ export default function App() {
         </nav>
         {status === "up" && (
           <div className={`agent-state as-${desc.tone}`} title={desc.sub}>
+            {agent?.connections?.length ? <ModeTag agent={agent} /> : null}
             <div className="as-title"><span className="as-dot" />{desc.title}</div>
             {desc.sub && <div className="as-sub">{desc.sub}</div>}
           </div>

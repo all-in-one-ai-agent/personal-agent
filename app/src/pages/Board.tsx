@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Ctx } from "../App";
 import { APPROVAL, dday, describe, get, METHOD, STAGE, SUBMIT } from "../api";
+import { SourceTag } from "../Mode";
 
 type Card = {
-  id: string; company: string; title: string; stage: string; deadline: string | null; apply_method: string;
+  id: string; source_id: string; company: string; title: string; stage: string; deadline: string | null; apply_method: string;
   verdict: string | null; decided_by: string | null; submit_status: string | null; submit_reason: string | null;
 };
 type Approval = { id: string; kind: string; summary: string; posting_id: string | null; requested_at: string };
@@ -135,7 +136,7 @@ export default function Board({ ctx }: { ctx: Ctx }) {
 function PostingCard({ c }: { c: Card }) {
   return (
     <div className="card">
-      <div className="card-company">{c.company}</div>
+      <div className="card-company"><span>{c.company}</span><SourceTag id={c.source_id} /></div>
       <div className="card-title">{c.title}</div>
       <div className="card-meta">
         <span>{METHOD[c.apply_method] || c.apply_method}</span>

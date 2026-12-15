@@ -273,7 +273,12 @@ def recover_stuck_postings(conn: Conn) -> dict:
         """update postings p set stage = 'passed' where p.stage = 'applying'
            and not exists (select 1 from applications a where a.posting_id = p.id)"""
     ).rowcount
-    return {"needs_check": checked, "back_to_passed": reset}
+    # 서버가 만든 실행(예약 · 앱 · 이벤트)이 끝나지 않은 채 남았으면 서버가 꺼졌던 것. CLI 실행은 다른 프로세스일 수 있어 두지 않는다 (#29)
+    stopped = conn.execute(
+        """update runs set status = 'stopped', ended_at = coalesce(ended_at, now())
+           where status = 'running' and trigger in ('schedule', 'manual', 'event')"""
+    ).rowcount
+    return {"needs_check": checked, "back_to_passed": reset, "runs_stopped": stopped}
 
 
 # ------------------------------------------------------------------ 실행 기록 (N-04~N-06)
