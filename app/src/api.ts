@@ -129,7 +129,18 @@ export function dday(date?: string | null): string {
 export type AgentStatus = {
   scheduler: boolean; next_runs: Record<string, string | null>; running: string[];
   run_state: "active" | "paused" | "stopped"; paused_until: string | null; profile_name: string;
+  connections: Connection[];
 };
+export type Connection = { area: string; key: string; label: string; real: boolean };
+
+// 공고 출처: 실제 사이트인지 테스트용인지 (#29)
+export const SOURCE: Record<string, string> = { saramin: "사람인", test_site: "테스트 사이트" };
+export const isTestSource = (id?: string | null) => !!id && !(id in REAL_SOURCE_IDS);
+const REAL_SOURCE_IDS: Record<string, true> = { saramin: true };
+
+// 실행을 누가 시작했는지: 개발 중 명령어(cli)로 돌린 실행은 따로 보이게 (#29)
+export const TRIGGER: Record<string, string> = { schedule: "자동 (예약)", event: "자동 (이벤트)", manual: "앱에서 실행", cli: "개발 · 명령어" };
+export const isDevRun = (trigger: string) => trigger === "cli";
 export const JOB: Record<string, string> = {
   collect: "수집", process: "판정 · 지원", mail: "메일 확인", prep: "면접 준비", all: "전부",
   review_batch: "애매 공고 묶음", check_pause: "멈춤 확인", cleanup: "원문 정리", saramin_login: "사람인 로그인", google_login: "Google 연결",

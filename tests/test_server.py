@@ -161,7 +161,8 @@ def test_retry_and_recover(env):
         repo.create_submitting(conn, env.ids["p01"], "resume_data.md", "테스트")
         repo.set_posting_stage(conn, env.ids["p01"], "applying")
         repo.set_posting_stage(conn, env.ids["p08"], "applying")
-    assert recover() == {"needs_check": 1, "back_to_passed": 1}
+    r = recover()
+    assert r["needs_check"] == 1 and r["back_to_passed"] == 1
 
 
 def test_wait_for_approval_when_user_present(env, monkeypatch):
@@ -432,6 +433,7 @@ def test_app_applications_captures_settings(env, monkeypatch, tmp_path):
         assert c.get("/api/applications").status_code == 401
         apps = c.get("/api/applications", headers=H).json()["applications"]
         a = next(x for x in apps if x["posting_id"] == pid)
+        assert a["source_id"]
         assert a["captures"] == [shot.name] and a["uploads"] == {"이력서": "resume_data.pdf"} and a["submit_status"] == "submitted"
         assert c.get(f"/api/captures/{shot.name}").status_code == 401
         r = c.get(f"/api/captures/{shot.name}?token=t0k")
@@ -442,6 +444,9 @@ def test_app_applications_captures_settings(env, monkeypatch, tmp_path):
         status = c.get("/api/status", headers=H).json()   # #27: 스케줄러 없이 띄우면 꺼짐으로 보인다
         assert status["scheduler"] is False and status["next_runs"] == {} and status["running"] == ["collect"]
         assert status["run_state"] == "active"
+        conns = {x["area"]: x for x in status["connections"]}   # #29: 실제 · 테스트 구분
+        assert conns["결과 메일"]["real"] is (env.settings.mail == "gmail")
+        assert all(x["real"] is False for x in status["connections"] if x["key"] in ("test_site", "replay", "local"))
         st = c.get("/api/settings", headers=H).json()
         assert "auto_submit" in st["app_settings"] and st["criteria"]["version"] >= 1
         assert "resume_data.md" in st["documents"]["resumes"] and "데이터" in st["documents"]["portfolio_sets"]

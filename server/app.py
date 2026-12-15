@@ -59,6 +59,29 @@ SETTINGS_FROM_APP = {"auto_submit", "collect_interval_min", "review_batch_time",
 CAPTURE_NAME = re.compile(r"^[^/\\]+\.png$")
 
 
+# 출처 · 메일 · 캘린더가 실제 서비스인지 테스트용인지 (#29). 앱은 이 값으로 "실제" "테스트"를 붙인다
+REAL_SOURCES = {"saramin": "사람인"}
+TEST_SOURCES = {"test_site": "테스트 사이트 (가상 공고)"}
+MAIL_KINDS = {"gmail": ("Gmail", True), "replay": ("메일 재생 (테스트 메일 파일)", False)}
+CALENDAR_KINDS = {"google": ("Google 캘린더", True), "local": ("로컬 캘린더 (DB 표, 재현용)", False)}
+
+
+def connections(settings: Settings) -> list[dict]:
+    """앱 "연결" 표시용: 무엇에 붙어 있고 그게 실제인지."""
+    out = []
+    for src in settings.sources:
+        real = src in REAL_SOURCES
+        out.append({"area": "공고 수집 · 즉시지원", "key": src, "label": REAL_SOURCES.get(src) or TEST_SOURCES.get(src, src), "real": real})
+    out.append({"area": "홈페이지 지원", "key": "external",
+                "label": "실제 회사 채용 사이트" if settings.external_allow_real else "가상 회사 사이트 (로컬 테스트)",
+                "real": settings.external_allow_real})
+    label, real = MAIL_KINDS.get(settings.mail, (settings.mail, False))
+    out.append({"area": "결과 메일", "key": settings.mail, "label": label, "real": real})
+    label, real = CALENDAR_KINDS.get(settings.calendar, (settings.calendar, False))
+    out.append({"area": "면접 일정", "key": settings.calendar, "label": label, "real": real})
+    return out
+
+
 def _capture_names(filled: dict | None) -> list[str]:
     """지원 기록의 캡처 경로 → 파일 이름만 (앱은 /api/captures/{이름}으로 받는다)."""
     return [Path(x).name for x in (filled or {}).get("captures") or []]
@@ -148,6 +171,7 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
             "next_runs": job_times(sch),
             "running": c.running() if c else [],
             "profile_name": settings.profile_name,
+            "connections": connections(settings),
             **(c.run_state() if c else {}),
         })
 
@@ -157,7 +181,7 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
         check(authorization)
         with connection() as conn:
             counts = {r["stage"]: r["n"] for r in repo._all(conn, "select stage, count(*) as n from postings group by stage")}
-            cards = repo._all(conn, """select p.id, p.company, p.title, p.stage, p.deadline, p.apply_method,
+            cards = repo._all(conn, """select p.id, p.source_id, p.company, p.title, p.stage, p.deadline, p.apply_method,
                                          j.verdict, j.decided_by, a.submit_status, a.submit_reason
                                        from postings p
                                        left join lateral (select verdict, decided_by from judgments where posting_id = p.id
@@ -192,7 +216,7 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
         """지원 내역: 공고 · 쓴 이력서 · 올린 파일 · 제출 전후 캡처 (12/14 사용자 요청: 어떻게 입력했는지 확인)."""
         check(authorization)
         with connection() as conn:
-            rows = repo._all(conn, """select a.id, a.posting_id, p.company, p.title, p.apply_method, p.url, p.deadline,
+            rows = repo._all(conn, """select a.id, a.posting_id, p.source_id, p.company, p.title, p.apply_method, p.url, p.deadline,
                                          a.resume_file, a.resume_reason, a.submit_status, a.submit_reason, a.filled_fields,
                                          a.submitted_at, a.result_status, a.updated_at
                                        from applications a join postings p on p.id = a.posting_id

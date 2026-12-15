@@ -157,3 +157,16 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .banner.as-on { background: var(--accent-soft); border-color: #b9d6ca; }
 .banner.as-wait { background: var(--amber-soft); border-color: #ecd3a6; }
 .banner.as-off { background: #efede8; }
+
+/* 실제 · 테스트 구분 (#29) */
+.mode { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 5px; padding: 2px 7px; margin-bottom: 6px; }
+.mode-real { background: #1f1e1b; color: #fff; }
+.mode-test { background: #f2c14e; color: #3d2c00; }
+.mode-mixed { background: #f7e2b3; color: #6b4b00; border: 1px dashed #c99a2e; }
+.rt { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 4px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
+.rt-real { background: #1f1e1b; color: #fff; }
+.rt-test { background: #f2c14e; color: #3d2c00; }
+.rt-src { background: #eceae5; color: var(--ink2); font-weight: 600; }
+.rt-dev { background: #e3e0f2; color: #4b3f8a; margin-left: 0; }
+.card-company { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.conns { margin-bottom: 6px; }

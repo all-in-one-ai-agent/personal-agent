@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Ctx } from "../App";
-import { captureUrl, fmt, get, METHOD, openLink, RESULT, SUBMIT } from "../api";
+import { captureUrl, fmt, get, isTestSource, METHOD, openLink, RESULT, SUBMIT } from "../api";
+import { RealTag, SourceTag } from "../Mode";
 
 type App = {
-  id: string; posting_id: string; company: string; title: string; apply_method: string; url: string | null;
+  id: string; posting_id: string; source_id: string; company: string; title: string; apply_method: string; url: string | null;
   resume_file: string | null; resume_reason: string | null; submit_status: string; submit_reason: string | null;
   submitted_at: string | null; result_status: string | null; updated_at: string;
   uploads: Record<string, string | string[]>; captures: string[];
@@ -49,7 +50,7 @@ export default function Applications({ ctx }: { ctx: Ctx }) {
           {list.map((a) => (
             <button key={a.id} className={`row ${sel === a.id ? "on" : ""}`} onClick={() => setSel(a.id)}>
               <div className="row-top">
-                <span className="row-company">{a.company}</span>
+                <span className="row-company">{a.company} <SourceTag id={a.source_id} /></span>
                 <span className={`submit sub-${a.submit_status}`}>{SUBMIT[a.submit_status] || a.submit_status}</span>
               </div>
               <div className="row-title">{a.title}</div>
@@ -78,6 +79,8 @@ function Detail({ a }: { a: App }) {
         {a.url && <button className="btn" onClick={() => openLink(a.url!)}>공고 열기</button>}
       </div>
       <dl className="facts">
+        <dt>어디에</dt><dd>{a.apply_method === "homepage" ? (isTestSource(a.source_id) ? "가상 회사 사이트" : "회사 채용 사이트") : "사람인"}{" "}
+          <RealTag real={!isTestSource(a.source_id)}>{isTestSource(a.source_id) ? "테스트 제출" : "실제 제출"}</RealTag></dd>
         <dt>지원 방식</dt><dd>{METHOD[a.apply_method] || a.apply_method}</dd>
         <dt>상태</dt><dd><span className={`submit sub-${a.submit_status}`}>{SUBMIT[a.submit_status]}</span>{a.result_status && ` · ${RESULT[a.result_status] || a.result_status}`}</dd>
         <dt>제출 시각</dt><dd>{fmt(a.submitted_at) || "아직"}</dd>

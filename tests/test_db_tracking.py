@@ -172,7 +172,12 @@ def test_recover_stuck_postings(schema):
         repo.set_posting_stage(conn, a, "applying")
         repo.set_posting_stage(conn, b, "applying")
         repo.create_submitting(conn, a)
+        left = repo.create_run(conn, "manual")["id"]     # 서버가 꺼질 때 끝나지 않은 앱 실행 (#29)
+        cli = repo.create_run(conn, "cli")["id"]         # 다른 프로세스에서 도는 중일 수 있는 CLI 실행은 그대로
         r = repo.recover_stuck_postings(conn)
-        assert r == {"needs_check": 1, "back_to_passed": 1}
+        assert r == {"needs_check": 1, "back_to_passed": 1, "runs_stopped": 1}
+        runs = {str(x["id"]): x for x in repo._all(conn, "select id, status, ended_at from runs where id in (%s, %s)", (left, cli))}
+        assert runs[str(left)]["status"] == "stopped" and runs[str(left)]["ended_at"] is not None
+        assert runs[str(cli)]["status"] == "running"
         assert repo.get_application_by_posting(conn, a)["submit_status"] == "needs_check"
         assert repo.get_posting(conn, b)["stage"] == "passed"
