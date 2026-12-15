@@ -43,6 +43,18 @@ def test_read_documents_masks_and_caps(rt):
     assert len(first["text"]) == 200 and first["truncated"] is True and missing["error"] == "NOT_FOUND"
 
 
+def test_read_documents_shares_total_cap(rt):
+    """#35: 합계 상한에 걸려도 뒤쪽 서류가 0자가 되지 않는다. 짧은 서류가 남긴 몫은 긴 서류가 쓴다."""
+    rt.settings.limits.analysis_doc_chars = 10_000
+    rt.settings.limits.analysis_total_chars = 900
+    files = ["resume_data.md", "portfolio.md", "self_intro.md"]
+    docs = analysis_tools.read_documents(files)["data"]["documents"]
+    sizes = [len(d["text"]) for d in docs]
+    assert [d["file"] for d in docs] == files and all(n > 0 for n in sizes) and sum(sizes) <= 900
+    full = {f: len(analysis_tools.masked_text(rt.settings, f)) for f in files}
+    assert all(n == full[d["file"]] or n >= 900 // 3 for n, d in zip(sizes, docs, strict=True))
+
+
 def test_mask_name_with_ocr_spacing(rt):
     assert mask_private("성명 가 상 구\n직자 입니다", rt.settings) == "성명 [profile.name] 입니다"
 

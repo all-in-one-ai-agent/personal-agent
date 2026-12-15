@@ -18,7 +18,10 @@
      regions = 서류에 희망 근무지가 적혀 있을 때만. 주소는 가려져 있으니 추측하지 않는다
      max_experience_years = 서류의 총 경력 연수 + 2 (경력이 없으면 2). 근거는 경력 기간이 적힌 문장
      employment_types · min_salary_manwon = 서류에 희망이 적혀 있을 때만
-5. record_document_analysis로 한 번 저장한다. rejected가 오면 막힌 항목만 고쳐 한 번 더 부르고 끝낸다. 근거를 못 찾으면 그 항목은 뺀다.
+5. record_document_analysis로 나눠서 저장한다. 부를 때마다 앞서 저장한 것에 더해진다.
+   ① resumes만 ② portfolio_sets만 ③ criteria만, 세 번 부른다. 넣을 것이 없는 번은 건너뛴다.
+   rejected가 오면 막힌 항목만 고쳐 한 번 더 부른다. 근거를 못 찾으면 그 항목은 뺀다.
+   도구를 부르기 전에 생각을 길게 쓰지 않는다. reason은 한 문장으로 짧게.
 
 [근거]
 - quote는 read_documents가 돌려준 글에서 글자 그대로 옮긴 한 문장(10~80자)이다. 요약하거나 고쳐 쓰지 않는다.

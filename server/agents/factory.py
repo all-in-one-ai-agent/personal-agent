@@ -61,6 +61,10 @@ def limits_for(calls: int, extra: list | None = None) -> list:
     return mws + (extra or [])
 
 
+# 긴 결과를 쓰는 서브에이전트의 출력 토큰 상한. 서류 분석은 서류가 많으면 기록 도구 입력이 길어진다 (#35)
+OUT_TOKENS = {"interview_prep": lambda lim: 8192, "doc_analysis": lambda lim: lim.analysis_max_tokens}
+
+
 def build_subagents(settings: Settings) -> list[dict]:
     m, lim = settings.models, settings.limits
     browser_caps = [ToolCallLimitMiddleware(tool_name=t, run_limit=lim.browser_calls_per_posting, exit_behavior="end")
@@ -86,8 +90,8 @@ def build_subagents(settings: Settings) -> list[dict]:
             "description": desc,
             "system_prompt": load_prompt(name, settings),
             "tools": TOOLSETS[name],
-            "model": make_model(model, max_tokens=8192 if name == "interview_prep" else 4096, timeout=180)
-            if name in ("interview_prep", "doc_analysis") else make_model(model),
+            "model": make_model(model, max_tokens=OUT_TOKENS[name](lim), timeout=180)
+            if name in OUT_TOKENS else make_model(model),
             "middleware": limits_for(calls, extra),
             # response_format 쓰지 않음 (AGENTS.md 2-7)
         })
