@@ -192,3 +192,15 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .tag-edit input { width: 200px; padding: 4px 8px; border: 1px solid var(--line2); border-radius: 6px; font: inherit; font-size: 12px; }
 .as-sub.as-ask { color: var(--ink2); }
 .as-sub.as-auto { color: var(--amber); font-weight: 600; }
+
+/* 서류로 설정 채우기 (#33) */
+.sug { margin-top: 18px; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+.sug-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+.sug-head h3 { margin: 0 0 4px; font-size: 15px; }
+.sug h4 { margin: 14px 0 6px; font-size: 13px; color: var(--ink2); }
+.sug-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.sug-row input { margin-top: 3px; }
+.sug-row.done { opacity: .6; cursor: default; }
+.quote { color: var(--ink2); background: #f6f4ef; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
+.sug-foot { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+.sug-foot .btn { white-space: nowrap; }

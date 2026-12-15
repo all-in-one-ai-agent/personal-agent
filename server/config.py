@@ -34,6 +34,9 @@ class Limits(BaseModel):
     source_request_sec: float = 3.0    # 실제 사이트 요청 사이 최소 간격 (N-08, #11)
     mail_lookback_days: int = 3        # 실제 메일함을 처음 읽을 때 며칠 전부터 (#11)
     login_wait_minutes: int = 10       # 외부 사이트 로그인 화면에서 사용자가 그 창에 로그인하기를 기다리는 시간 (#11)
+    analysis_model_calls: int = 8      # 서류 분석 서브에이전트 (#33)
+    analysis_doc_chars: int = 6000     # 서류 분석에서 서류 한 개당 읽는 글자 수 상한
+    analysis_total_chars: int = 60000  # 서류 분석 한 번에 읽는 글자 수 상한 (입력 토큰 상한 대신)
 
 
 class DB(BaseModel):

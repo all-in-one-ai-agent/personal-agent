@@ -60,11 +60,36 @@ def test_upload_pdf_and_replace_goes_to_trash(tmp_path):
     assert r1["ok"] and r1["md"] == "cv.md" and r1["pages"] == 1
     assert r1["text_ok"] is False                                         # 테스트 PDF는 글이 거의 없다
     row = next(d for d in documents.scan(s)["documents"] if d["file"] == "cv.pdf")
-    assert any("글이 거의 없음" in w for w in row["warnings"])            # 다시 열어도 경고가 남는다
+    assert documents.LOW_TEXT_NOTE in row["warnings"]                    # 다시 열어도 경고가 남는다
     r2 = documents.save_upload(s, "cv.pdf", pdf)
     assert r2["replaced"] is True
     trash = list((tmp_path / "docs" / documents.TRASH).iterdir())
     assert any(p.name.endswith("_cv.pdf") for p in trash) and any(p.name.endswith("_cv.md") for p in trash)
+
+
+def test_image_pdf_pages_filled_by_local_ocr(tmp_path, monkeypatch):
+    """#33: 글이 거의 없는 쪽만 PC 안 OCR로 채운다. OCR 엔진은 가짜로 바꿔 돌린다."""
+    from server import ocr
+
+    asked = []
+    monkeypatch.setattr(ocr, "available", lambda: True)
+    monkeypatch.setattr(ocr, "ocr_pdf", lambda path, pages: asked.append(pages) or {i: "이미지에서 읽은 글 " * 10 for i in pages})
+    s = make_settings(tmp_path)
+    r = documents.save_upload(s, "pf.pdf", (ROOT / "test_data/persona/docs/resume_data.pdf").read_bytes())
+    assert asked == [[0]] and r["ocr_pages"] == 1 and r["text_ok"] is True and r["note"] is None
+    md = (tmp_path / "docs" / "pf.md").read_text(encoding="utf-8")
+    assert ", OCR 1쪽 -->" in md.splitlines()[0] and "이미지에서 읽은 글" in md
+    row = next(d for d in documents.scan(s)["documents"] if d["file"] == "pf.pdf")
+    assert row["ocr"] == 1 and documents.LOW_TEXT_NOTE not in row["warnings"]
+
+
+def test_ocr_unavailable_keeps_text_and_asks_for_original(tmp_path, monkeypatch):
+    from server import ocr
+
+    monkeypatch.setattr(ocr, "available", lambda: False)
+    s = make_settings(tmp_path)
+    r = documents.save_upload(s, "pf.pdf", (ROOT / "test_data/persona/docs/resume_data.pdf").read_bytes())
+    assert r["ocr_pages"] == 0 and r["note"] == documents.LOW_TEXT_NOTE
 
 
 def test_upload_rejects_bad_names_and_types(tmp_path):

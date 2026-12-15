@@ -5,9 +5,11 @@
 - 직무 태그 · 포트폴리오 묶음은 서류 폴더의 `agent_documents.yaml`에 둔다. 서버가 쓸 때마다 읽으므로 재시작이 필요 없다.
   파일이 없으면 `config.yaml`의 documents.tags · portfolio_sets를 쓴다(처음 한 번 옮겨 온다)
 - 지우기는 폴더 안 `_trash/`로 옮긴다
+- 글이 거의 없는 PDF 쪽은 PC 안 Windows OCR로 채운다 (#33, server/ocr.py). 그래도 못 읽으면 원본을 올려 달라고 한다
 """
 from __future__ import annotations
 
+import logging
 import re
 import shutil
 from datetime import UTC, datetime
@@ -17,6 +19,8 @@ import yaml
 
 from server.config import ROOT, Settings
 
+log = logging.getLogger(__name__)
+
 INDEX_NAME = "agent_documents.yaml"
 TRASH = "_trash"
 GENERATED = "<!-- 자동 생성:"            # 자동으로 만든 .md 맨 윗줄
@@ -25,6 +29,7 @@ ORIGINAL_EXTS = (".pdf", ".docx", ".doc", ".hwp", ".hwpx", ".pptx", ".zip")
 TEXT_EXTS = {".pdf", ".docx"}             # 글을 뽑을 수 있는 원본
 MAX_BYTES = 50 * 1024 * 1024
 LOW_TEXT_PER_PAGE = 50                    # 쪽마다 이보다 적으면 이미지 PDF로 본다
+LOW_TEXT_NOTE = "글을 거의 못 읽음: 글자를 고를 수 있는 원본 파일(PDF · docx)을 올려 주세요"
 
 
 def doc_folder(settings: Settings) -> Path:
@@ -75,8 +80,8 @@ def extract_text(path: Path) -> tuple[str, int]:
         import pypdf
 
         reader = pypdf.PdfReader(str(path))
-        parts = [f"## {i}쪽\n\n{(page.extract_text() or '').strip()}" for i, page in enumerate(reader.pages, 1)]
-        return "\n\n".join(parts), len(reader.pages)
+        texts = [(page.extract_text() or "").strip() for page in reader.pages]
+        return _pages_md(texts), len(texts)
     if ext == ".docx":
         import docx
 
@@ -96,6 +101,28 @@ def extract_text(path: Path) -> tuple[str, int]:
     raise ValueError(f"글을 뽑을 수 없는 형식: {ext}")
 
 
+def _pages_md(texts: list[str]) -> str:
+    return "\n\n".join(f"## {i}쪽\n\n{t}" for i, t in enumerate(texts, 1))
+
+
+def _ocr_fill(path: Path, text: str) -> tuple[str, int]:
+    """글이 거의 없는 쪽만 PC 안 OCR로 채운다 (#33). 돌려주는 값: (글, OCR로 채운 쪽 수)."""
+    from server import ocr
+
+    pages = re.split(r"^## \d+쪽$", text, flags=re.M)[1:]
+    texts = [t.strip() for t in pages]
+    weak = [i for i, t in enumerate(texts) if len(re.sub(r"\s", "", t)) < LOW_TEXT_PER_PAGE]
+    if not weak or not ocr.available():
+        return text, 0
+    read = ocr.ocr_pdf(path, weak) or {}
+    used = 0
+    for i in weak:
+        if i in read and len(re.sub(r"\s", "", read[i])) > len(re.sub(r"\s", "", texts[i])):
+            texts[i] = read[i]
+            used += 1
+    return _pages_md(texts), used
+
+
 def _text_chars(md: str) -> int:
     return len(re.sub(r"^##.*$|\s", "", md, flags=re.M))
 
@@ -107,14 +134,21 @@ def write_md(path: Path) -> dict:
         text, pages = extract_text(path)
     except Exception as e:  # noqa: BLE001 (깨진 파일 · 암호 PDF)
         return {"md": None, "text_ok": False, "note": f"글을 뽑지 못함: {type(e).__name__}"}
+    ocr_pages = 0
+    if path.suffix.lower() == ".pdf":
+        try:
+            text, ocr_pages = _ocr_fill(path, text)
+        except Exception as e:  # noqa: BLE001 (OCR이 안 돼도 뽑은 글은 저장)
+            log.warning("OCR 실패 %s: %s", path.name, type(e).__name__)
     chars = _text_chars(text)
     if md_path.exists():
         _to_trash(md_path)
     stamp = datetime.now(UTC).astimezone().strftime("%Y-%m-%d %H:%M")
-    md_path.write_text(f"{GENERATED} 원본 {path.name}, {stamp} -->\n# {path.stem}\n\n{text}\n", encoding="utf-8", newline="\n")
+    mark = f", OCR {ocr_pages}쪽" if ocr_pages else ""
+    md_path.write_text(f"{GENERATED} 원본 {path.name}, {stamp}{mark} -->\n# {path.stem}\n\n{text}\n", encoding="utf-8", newline="\n")
     low = chars < LOW_TEXT_PER_PAGE * max(pages, 1) if path.suffix.lower() == ".pdf" else chars == 0
-    return {"md": md_path.name, "text_ok": not low, "chars": chars, "pages": pages,
-            "note": "글이 거의 없음 (이미지로 된 PDF일 수 있음)" if low else None}
+    return {"md": md_path.name, "text_ok": not low, "chars": chars, "pages": pages, "ocr_pages": ocr_pages,
+            "note": LOW_TEXT_NOTE if low else None}
 
 
 # ------------------------------------------------------------------ 저장 · 지우기
@@ -187,6 +221,16 @@ def _is_generated(md: Path) -> bool:
         return False
 
 
+def _ocr_pages(md: Path) -> int:
+    """자동 생성 표시에 적힌 OCR 쪽 수 (#33)."""
+    try:
+        with md.open(encoding="utf-8") as f:
+            m = re.search(r", OCR (\d+)쪽 -->", f.readline())
+    except OSError:
+        return 0
+    return int(m.group(1)) if m else 0
+
+
 def _low_text(md: Path) -> bool:
     """자동 생성 .md(PDF에서 뽑은 글)가 쪽 수에 비해 글이 거의 없는지."""
     text = md.read_text(encoding="utf-8")
@@ -229,7 +273,7 @@ def scan(settings: Settings) -> dict:
         if ext in ORIGINAL_EXTS and stem_md.is_file() and p.stat().st_mtime > stem_md.stat().st_mtime + 1:
             warn.append("원본이 글(.md)보다 새로움: 내용이 다를 수 있음")
         if ext == ".pdf" and stem_md.is_file() and _is_generated(stem_md) and _low_text(stem_md):
-            warn.append("글이 거의 없음: 이미지로 된 PDF일 수 있어 에이전트가 내용을 못 읽음")
+            warn.append(LOW_TEXT_NOTE)
         if private_name and private_name in p.name:
             warn.append("파일 이름에 이름이 있음 (회사에 그대로 보임)")
         if kind == "other" and ext in (".md", *ORIGINAL_EXTS) and ext != ".zip":
@@ -240,6 +284,7 @@ def scan(settings: Settings) -> dict:
             "kind": kind, "tags": tags.get(key, []), "set": set_of_resume.get(key) or in_sets.get(p.name),
             "md": stem_md.name if has_md and ext != ".md" else None,
             "md_generated": _is_generated(stem_md) if stem_md.is_file() else False,
+            "ocr": _ocr_pages(stem_md) if ext == ".pdf" and stem_md.is_file() else 0,
             "warnings": warn,
         })
     missing = [{"file": f, "where": "직무 태그"} for f in tags if f not in names]

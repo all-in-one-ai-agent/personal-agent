@@ -27,6 +27,9 @@ limits:                       # 4번 문서 2장 (추측값으로 시작, 테스
   source_request_sec: 3.0     # 실제 사이트 요청 사이 최소 간격 (N-08, #11)
   mail_lookback_days: 3       # 실제 메일함을 처음 읽을 때 며칠 전부터 (#11)
   login_wait_minutes: 10      # 회사 사이트 로그인 화면에서 사용자 로그인을 그 창에서 기다리는 시간 (#11)
+  analysis_model_calls: 8     # doc_analysis(서류 분석) 호출 상한 (#33)
+  analysis_doc_chars: 6000    # 서류 분석에서 서류 하나당 읽는 글자 수
+  analysis_total_chars: 60000 # 서류 분석 한 번에 읽는 글자 수 (입력 토큰 상한 대신)
 
 db:                           # Postgres 연결 풀 (#3). 연결은 .env DATABASE_URL (세션 풀러)
   pool_min: 1

@@ -271,6 +271,20 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
                 out.append({"file": f.filename, "ok": False, "error": str(e)})
         return {"saved": out, "state": await run_in_threadpool(documents.scan, settings)}
 
+    @app.get("/api/documents/suggestions")
+    def documents_suggestions(authorization: str | None = Header(None)) -> dict:
+        """서류 분석 제안 (#33)과 비교할 지금 설정. 근거 문장은 개인 값을 가린 글이다."""
+        check(authorization)
+        from server.tools import analysis_tools
+
+        with connection() as conn:
+            crit = repo.get_active_criteria(conn)
+        idx = documents.load_index(settings)
+        running = "doc_analysis" in state["core"].running() if state.get("core") else False
+        return _jsonable({"suggestions": analysis_tools.load_suggestions(settings), "running": running,
+                          "current": {"tags": idx["tags"], "portfolio_sets": idx["portfolio_sets"],
+                                      "criteria": {k: (crit or {}).get(k) for k in analysis_tools.CRITERIA_KEYS}}})
+
     async def handle(ws: WebSocket, msg: dict) -> dict:
         kind, data = msg.get("type"), msg.get("data") or {}
         c: Core = state["core"]
@@ -308,6 +322,16 @@ def create_app(settings: Settings, *, core: Core | None = None, scheduler: bool 
                 idx["tags"].pop(name, None)
             documents.save_index(settings, idx)
             return {"ok": True, "data": {"file": name, "tags": tags}}
+        if kind == "documents.analyze":    # #33: 서류 분석 시작 (제안만 만든다)
+            if "doc_analysis" in c.running():
+                return {"ok": True, "data": {"started": False, "reason": "이미 도는 중"}}
+            asyncio.get_running_loop().run_in_executor(None, c.analyze_docs, "manual")
+            return {"ok": True, "data": {"started": True}}
+        if kind == "documents.apply_suggestions":   # #33: 고른 제안만 실제 설정에 넣는다
+            from server.tools import analysis_tools
+
+            r = await run_in_threadpool(analysis_tools.apply_suggestions, settings, data)
+            return {"ok": r["ok"], "data": r["data"], **({"error": r["error"]["message"]} if not r["ok"] else {})}
         if kind == "settings.save":    # 자동화 수준 (F-03)
             bad = set(data) - SETTINGS_FROM_APP
             if bad:

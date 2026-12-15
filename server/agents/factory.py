@@ -1,4 +1,4 @@
-"""메인 에이전트 + 서브에이전트 5개 조립 (4번 문서 1장).
+"""메인 에이전트 + 서브에이전트 6개 조립 (4번 문서 1장). doc_analysis는 #33에서 추가.
 
 12/10 Claude API 진단에서 확인한 두 가지를 기본으로 넣었다.
 - 서브에이전트는 자기 recursion_limit(9,999)가 부모 설정보다 우선한다 → 모든 서브에이전트에 호출 상한 미들웨어를 건다
@@ -76,6 +76,8 @@ def build_subagents(settings: Settings) -> list[dict]:
          m.light, lim.mail_model_calls, None),
         ("interview_prep", "면접 한 건의 예상 질문과 답변 뼈대 문서를 공고 · 서류 근거로 만든다. 면접 준비 작업에만 쓴다.",
          m.writer, lim.prep_model_calls, None),
+        ("doc_analysis", "사용자 서류를 읽고 이력서 태그 · 포트폴리오 묶음 · 지원 조건을 근거와 함께 제안한다. 서류 분석 작업에만 쓴다.",
+         m.light, lim.analysis_model_calls, None),
     ]
     subs = []
     for name, desc, model, calls, extra in specs:
@@ -84,7 +86,8 @@ def build_subagents(settings: Settings) -> list[dict]:
             "description": desc,
             "system_prompt": load_prompt(name, settings),
             "tools": TOOLSETS[name],
-            "model": make_model(model, max_tokens=8192, timeout=180) if name == "interview_prep" else make_model(model),
+            "model": make_model(model, max_tokens=8192 if name == "interview_prep" else 4096, timeout=180)
+            if name in ("interview_prep", "doc_analysis") else make_model(model),
             "middleware": limits_for(calls, extra),
             # response_format 쓰지 않음 (AGENTS.md 2-7)
         })

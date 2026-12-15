@@ -207,6 +207,12 @@ class Core:
 
         return self._run("prep", trigger, lambda: run_prep(self.prep_rt, limit))
 
+    def analyze_docs(self, trigger: str = "manual") -> dict:
+        """서류 분석 (#33). 제안 파일만 만든다. 실제 설정은 앱에서 고른 것만 바뀐다."""
+        from server.jobs.doc_analysis import analyze_documents
+
+        return self._run("doc_analysis", trigger, lambda: analyze_documents(self.settings))
+
     def review_batch(self, trigger: str = "schedule") -> dict:
         """애매 공고 묶음 알림 (S2): 하루 한 번 보류 목록을 앱에 보낸다."""
         def job():
