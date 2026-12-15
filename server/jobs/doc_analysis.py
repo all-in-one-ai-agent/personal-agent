@@ -85,6 +85,7 @@ def analyze_documents(settings: Settings, invoke=None) -> dict:
         data.update(status="failed", error="분석 결과를 저장하지 않음", finished_at=analysis_tools._now())
         analysis_tools.save_suggestions(settings, data)
         return {**out, "status": "failed", "error": data["error"]}
+    analysis_tools.add_keywords_from_resumes(data)
     analysis_tools.add_profile_region(settings, data, _current_regions())
     data.update(status="done", finished_at=analysis_tools._now())
     analysis_tools.save_suggestions(settings, data)

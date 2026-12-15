@@ -238,10 +238,11 @@ def main_docs(args, out: Path) -> int:
     r = run_docs_eval(args)
     path = out / f"docs_{datetime.now():%Y%m%d_%H%M}.json"
     path.write_text(json.dumps(r, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-    print(f"상태 {r['status']} {r.get('error') or ''} · 점수 {r.get('score')} {r.get('checks')}")
-    print(f"태그 {r.get('tags')} · 키워드 {r.get('keywords')} · 근거 없는 칸 {r.get('baseless')} · 막힌 제안 {r['rejected']}")
-    print(f"모델 {r['model']} · {r['seconds']}초 · 토큰 {r['tokens']} · 개인 값 노출 {r['private_leak']}")
-    print(f"저장: {path}")
+    for x in r["rows"]:
+        print(f"[{x['id']}] 상태 {x['status']} {x.get('error') or ''} · 점수 {x.get('score')} {x.get('checks')}")
+        print(f"  태그 {x.get('tags')} · 조건 {x.get('criteria')} · 근거 없는 칸 {x.get('baseless')} · 막힌 제안 {x['rejected']}")
+        print(f"  모델 {x['model']} · {x['seconds']}초 · 토큰 {x['tokens']} · 개인 값 노출 {x['private_leak']}")
+    print(f"합계 {r['score']} · 저장: {path}")
     return 0
 
 

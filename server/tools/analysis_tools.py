@@ -200,6 +200,11 @@ def record_document_analysis(resumes: list[dict] | None = None, portfolio_sets: 
     save_suggestions(s, data)
     out = {"saved": {"resumes": len(data["resumes"]), "portfolio_sets": len(data["portfolio_sets"]),
                      "criteria": len(data["criteria"])}, "rejected": rejected}
+    # 저장을 세 번으로 나누면 마지막(criteria)을 빠뜨리는 일이 있었다 (#37). 아직 빈 부분을 알려 준다
+    empty = [k for k in ("resumes", "portfolio_sets", "criteria") if not data[k]]
+    if empty:
+        out["not_saved_yet"] = empty
+        out["next"] = f"아직 저장 안 한 부분: {', '.join(empty)}. 서류에 근거가 있으면 이어서 저장한다"
     if rejected:
         msg = "막힌 항목만 고쳐 한 번 더 부를 수 있다. 근거가 없으면 빼라"
         return {"ok": True, "data": out, "error": {"code": "PARTIAL", "message": msg}}
@@ -223,6 +228,16 @@ def add_profile_region(settings: Settings, data: dict, current_regions: list[str
     if sido:
         data["criteria"].append({"key": "regions", "field": "regions", "value": [sido],
                                  "reason": "서류에 희망 근무지가 없어 프로필 주소의 시 · 도를 넣음", "evidence": None, "source": "profile"})
+
+
+def add_keywords_from_resumes(data: dict, limit: int = 6) -> None:
+    """에이전트가 키워드 제안을 빠뜨렸을 때 (#37) 이미 근거를 대조한 이력서 태그로 채운다. LLM을 거치지 않는다."""
+    if any(c["field"] == "keywords" for c in data["criteria"]) or not data["resumes"]:
+        return
+    kws = list(dict.fromkeys(t for r in data["resumes"] for t in r["tags"]))[:limit]
+    first = data["resumes"][0]
+    data["criteria"].append({"key": "keywords", "field": "keywords", "value": kws,
+                             "reason": "이력서 직무 태그를 모아 넣음", "evidence": first.get("evidence"), "source": "resume_tags"})
 
 
 def apply_suggestions(settings: Settings, pick: dict) -> dict:

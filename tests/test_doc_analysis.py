@@ -151,3 +151,26 @@ def test_apply_criteria_keeps_other_fields(rt, schema):
         assert repo.get_app_settings(conn)["auto_submit"] == auto_before      # 자동 지원은 안 건드린다
     assert r["ok"] and c["keywords"] == ["데이터 분석"] and c["regions"] == ["서울", "경기 성남시"]
     assert c["min_salary_manwon"] == 3200 and c["exclude_companies"] == ["우주대행"]
+
+
+def test_record_tells_what_is_not_saved_yet(rt):
+    """#37: 저장을 나눠 부를 때 빠뜨린 부분(특히 criteria)을 도구 결과로 알려 준다."""
+    r = analysis_tools.record_document_analysis(
+        resumes=[{"file": "resume_data.md", "tags": ["데이터 분석"], "quote": "희망 직무: 데이터 분석"}])
+    assert r["data"]["not_saved_yet"] == ["portfolio_sets", "criteria"] and "criteria" in r["data"]["next"]
+    r = analysis_tools.record_document_analysis(
+        portfolio_sets=[{"name": "데이터", "resumes": ["resume_data.md"], "files": ["portfolio.md"]}],
+        criteria=[{"field": "keywords", "value": ["데이터 분석"], "file": "resume_data.md", "quote": "희망 직무: 데이터 분석"}])
+    assert "not_saved_yet" not in r["data"]
+
+
+def test_keywords_filled_from_resume_tags_when_missing():
+    """#37: 에이전트가 키워드 제안을 빠뜨리면 근거가 대조된 이력서 태그로 채운다. 이미 있으면 그대로."""
+    ev = {"file": "a.md", "quote": "희망 직무: 데이터 분석"}
+    data = {"resumes": [{"file": "a.md", "tags": ["데이터 분석"], "evidence": ev},
+                        {"file": "b.md", "tags": ["게임 기획", "데이터 분석"], "evidence": None}], "criteria": []}
+    analysis_tools.add_keywords_from_resumes(data)
+    kw = data["criteria"][0]
+    assert kw["value"] == ["데이터 분석", "게임 기획"] and kw["source"] == "resume_tags" and kw["evidence"] == ev
+    analysis_tools.add_keywords_from_resumes(data)
+    assert len(data["criteria"]) == 1
