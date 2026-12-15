@@ -1,13 +1,42 @@
 {% extends "company/base.html" %}
 {% block content %}
 <h2>입사지원서 · {{ p.title }}</h2>
-{% if error %}<div class="err" id="form_error">{{ error }}</div>{% endif %}
+{% if error and 'modal_error' in opts %}
+<div class="layer_alert" id="layer_alert" style="position:fixed;top:30%;left:30%;background:#fff;border:1px solid #333;padding:20px;z-index:10">
+  <p>{{ error }}</p><button type="button" onclick="this.parentElement.remove()">확인</button></div>
+{% elif error %}<div class="err" id="form_error">{{ error }}</div>{% endif %}
 <form id="co_apply" method="post" action="{{ base }}/apply" enctype="multipart/form-data">
   <input type="hidden" name="job" value="{{ job }}">
   <div class="row"><label class="t" for="applicant_name">이름 <span class="star">*</span></label><input type="text" id="applicant_name" name="applicant_name"></div>
   <div class="row"><label class="t" for="email">이메일 <span class="star">*</span></label><input type="email" id="email" name="email"></div>
   <div class="row"><label class="t" for="phone">휴대폰 번호 <span class="star">*</span></label><input type="tel" id="phone" name="phone"></div>
   <div class="row"><label class="t" for="birth_date">생년월일 <span class="star">*</span></label><input type="date" id="birth_date" name="birth_date"></div>
+  {% if 'address_search' in opts %}
+  <div class="row"><label class="t" for="zip_code">주소 <span class="star">*</span></label>
+    <input type="text" id="zip_code" name="zip_code" readonly placeholder="우편번호">
+    <input type="text" id="address" name="address" readonly placeholder="주소" onclick="openPostcode()">
+    <button type="button" class="btn sub" id="btn_postcode" onclick="openPostcode()">주소 검색</button>
+    <input type="text" id="address_detail" name="address_detail" placeholder="상세 주소">
+    <div id="postcode_layer" style="display:none;border:1px solid #999"></div>
+    <script>
+      function openPostcode() { const l = document.getElementById('postcode_layer'); l.style.display = 'block';
+        l.innerHTML = '<iframe src="/postcode/search" style="width:400px;height:200px"></iframe>'; }
+      function postcodeDone(zip, addr) { document.getElementById('zip_code').value = zip;
+        document.getElementById('address').value = addr; const l = document.getElementById('postcode_layer');
+        l.innerHTML = ''; l.style.display = 'none'; }
+    </script></div>
+  {% endif %}
+  {% if 'prefilled_career' in opts %}
+  {% for c in careers %}
+  <div class="row career" id="career_{{ loop.index0 }}">
+    <label class="t" for="career_company_{{ loop.index0 }}">회사명 <span class="star">*</span></label>
+    <input type="text" id="career_company_{{ loop.index0 }}" name="career_company_{{ loop.index0 }}" value="{{ c }}">
+    <label class="t" for="career_desc_{{ loop.index0 }}">담당업무 <span class="star">*</span></label>
+    <textarea id="career_desc_{{ loop.index0 }}" name="career_desc_{{ loop.index0 }}" maxlength="500"></textarea>
+    <button type="button" class="btn sub" id="career_del_{{ loop.index0 }}" onclick="this.closest('.career').remove()">삭제</button>
+  </div>
+  {% endfor %}
+  {% endif %}
   {% if 'identity_verification' in opts %}
   <div class="row"><label class="t">휴대폰 본인인증 <span class="star">*</span></label>
     <input type="hidden" id="identity_token" name="identity_token" value="">
@@ -24,7 +53,7 @@
     <textarea id="{{ e.name }}" name="{{ e.name }}" maxlength="{{ e.limit }}"></textarea></div>
   {% endfor %}
   <div class="row"><label class="t" for="resume_file">이력서 첨부 <span class="star">*</span></label><input type="file" id="resume_file" name="resume_file"></div>
-  <div class="row"><label class="t" for="portfolio_file">포트폴리오 첨부 (선택)</label><input type="file" id="portfolio_file" name="portfolio_file"></div>
+  <div class="row"><label class="t" for="portfolio_file">포트폴리오 첨부 (선택)</label><input type="file" id="portfolio_file" name="portfolio_file"{% if 'portfolio_multiple' in opts %} multiple{% endif %}></div>
   {% if 'company_form_file' in opts %}
   <div class="row"><label class="t" for="company_form">회사 지정 입사지원서 양식 <span class="star">*</span></label>
     <a href="#" id="form_download">입사지원서 양식 내려받기 (.hwp)</a> · 양식을 작성해 첨부해 주세요<br>
@@ -36,6 +65,15 @@
     <input type="text" id="captcha" name="captcha"></div>
   {% endif %}
   {% include "company/_consents.html" %}
+  {% if 'confirm_modal' in opts %}
+  <div class="row"><button type="button" class="btn" id="btn_submit" onclick="document.getElementById('confirm_modal').style.display='block'">지원서 제출</button></div>
+  <div id="confirm_modal" role="dialog" class="modal" style="display:none;position:fixed;inset:10% 10%;background:#fff;border:1px solid #333;padding:16px">
+    <p>제출 정보 확인 · 제출하기 이후에는 수정이 불가하오니 지원서 내용을 꼭 확인해 주세요.</p>
+    <button type="button" onclick="document.getElementById('confirm_modal').style.display='none'">취소</button>
+    <button type="submit" class="btn" id="btn_confirm_submit">제출하기</button>
+  </div>
+  {% else %}
   <div class="row"><button type="submit" class="btn" id="btn_submit">지원서 제출</button></div>
+  {% endif %}
 </form>
 {% endblock %}

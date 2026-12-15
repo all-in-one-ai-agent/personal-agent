@@ -33,6 +33,7 @@ class Limits(BaseModel):
     apply_per_cycle: int = 20          # 공고 처리 1회차에 지원하는 최대 건수 (#10)
     source_request_sec: float = 3.0    # 실제 사이트 요청 사이 최소 간격 (N-08, #11)
     mail_lookback_days: int = 3        # 실제 메일함을 처음 읽을 때 며칠 전부터 (#11)
+    login_wait_minutes: int = 10       # 외부 사이트 로그인 화면에서 사용자가 그 창에 로그인하기를 기다리는 시간 (#11)
 
 
 class DB(BaseModel):
@@ -61,12 +62,17 @@ class Settings(BaseModel):
     mail_replay_dir: str = "test_data/mail"   # ReplayMailSource 메일 파일 폴더 (#8)
     answers_dir: str = "answers"     # 검증된 서술형 답 로컬 저장 (git 제외)
     prep_dir: str = "prep"           # 면접 준비 문서 로컬 저장 (git 제외, #10)
+    capture_dir: str = "captures"    # 회사 사이트 지원서 화면 캡처 (제출 직전 · 결과 · 멈춤). 개인 값이 보여 git 제외 (12/14)
     checkpoint_file: str = "checkpoints.sqlite"   # LangGraph 체크포인터 (git 제외, #10)
     server_host: str = "127.0.0.1"   # 앱 서버는 로컬에서만 연다 (#10)
     server_port: int = 8765
     google_client_file: str = "secrets/google_client.json"   # 데스크톱 앱 OAuth 클라이언트 (사용자가 만듦, git 제외, #11)
     google_token_file: str = "secrets/google_token.json"     # 동의 후 저장되는 토큰 (git 제외)
     external_allow_real: bool = False   # 외부 지원에서 실제 회사 사이트(https)를 열지. 끄면 로컬 주소만 (#11)
+    # 외부 사이트 로그인 화면에서 에이전트가 누를 수 있는 간편 로그인 버튼. 아이디 · 비밀번호는 어떤 경우에도 입력하지 않는다 (#11)
+    # 사이트 첫 제출 승인 (control_gate 규칙 5, F-17). 끄면 처음 보는 사이트도 승인 없이 제출한다 (12/14 사용자 결정: 알아서 지원이 핵심)
+    first_site_approval: bool = True
+    external_social_login: list[str] = Field(default_factory=lambda: ["kakao", "naver", "google"])
     saramin_profile_dir: str = "./browser_profile_chrome"   # 사람인용 크롬 프로필 (git 제외). 구글 로그인이 여기 남는다 (#11)
     saramin_browser_channel: str = "chrome"   # 사용자 PC에 깔린 크롬. 사람인은 Playwright 기본 브라우저 접속을 끊는다
 

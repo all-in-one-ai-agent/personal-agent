@@ -1,5 +1,5 @@
 {% extends "company/base.html" %}
 {% block content %}
-<h2 id="apply_complete">지원이 완료되었습니다</h2>
+{% if 'plain_done' in opts %}<h2>지원서를 성공적으로 제출했습니다</h2>{% else %}<h2 id="apply_complete">지원이 완료되었습니다</h2>{% endif %}
 <p>접수번호 {{ receipt }}. 서류 전형 결과는 이메일로 안내드립니다.</p>
 {% endblock %}

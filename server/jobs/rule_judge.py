@@ -60,8 +60,9 @@ def judge_employment_type(text: str | None, wanted: list[str]) -> dict:
         return _item("employment_type", "met", "고용형태 조건 없음")
     if not text:
         return _item("employment_type", "unknown", "고용형태 표기 없음")
-    bases = [part.split("(")[0].strip() for part in text.split(",")]
-    hit = [w for w in wanted if w in bases]
+    # '정규직 수습기간 3개월'은 정규직, '정규직 전환 가능'은 전환 언급으로 본다
+    parts = [part.split("(")[0].strip() for part in text.split(",")]
+    hit = [w for w in wanted if any(p.split(" ")[0] == w and "전환" not in p for p in parts)]
     if hit:
         return _item("employment_type", "met", f"고용형태에 {hit[0]} 포함", text)
     if any(w in text for w in wanted):  # 예: '인턴 (정규직 전환 가능)'
